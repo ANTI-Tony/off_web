@@ -2,7 +2,9 @@
 
 知序科技的单页中文官网：行业专用小模型与本地工作台。页面里有一个访客可以亲手操作的税务问询演示，全部使用内置的虚构材料，在浏览器里运行，不需要账号、后端或上传文件。
 
-当前状态：**共建规划中**。是否公开发布由项目负责人决定，本仓库不包含任何发布配置。
+线上地址：<https://zhixu-ten.vercel.app>（2026-12-04 按负责人要求部署到 Vercel，见下文「部署」）。
+
+项目状态：**共建规划中**。
 
 | 桌面 1440px | 手机 390px |
 |---|---|
@@ -10,7 +12,7 @@
 
 ## 本地启动
 
-需要 Node.js 20.19 以上（或 22.12 以上）。
+需要 Node.js 20（20.19 以上）、22（22.12 以上）、24 或 26。
 
 ```bash
 npm install        # 安装依赖
@@ -29,6 +31,37 @@ npm run check      # 一条命令跑完：代码检查 + 单元测试 + 生产�
 也可以分开跑：`npm run lint`、`npm test`、`npm run verify`。`verify` 会先构建，再用本机的 Google Chrome 打开生产构建逐项核对验收清单，并重拍 `docs/screenshots/` 下的截图，所以需要电脑上装有 Chrome。
 
 `dist/` 可以放到任何静态托管上。资源路径是相对的，放在域名根目录或子目录都能用。
+
+## 部署
+
+站点部署在 Vercel，项目名 `zhixu`，线上地址 <https://zhixu-ten.vercel.app>（`zhixu.vercel.app` 已被别人占用，这是 Vercel 分配的地址）。构建方式、静态文件缓存和几个安全响应头写在 `vercel.json` 里。
+
+2026-12-04 用 Vercel 命令行发布了第一版。**现在推送到 GitHub 不会自动更新线上**，Vercel 项目还没有和这个仓库关联。
+
+### 以后怎么更新线上
+
+推荐把 Vercel 项目和 GitHub 仓库关联起来，之后每次推送到 `main` 就会自动发布。在仓库目录运行一次 `npx vercel git connect`，或者在 Vercel 控制台的项目设置（Settings → Git）里关联。
+
+不关联的话，用命令行手动发布：
+
+```bash
+npm run check                      # 先在本地确认没问题
+npx vercel deploy --prod           # 发布到线上（本机需要先 npx vercel login）
+```
+
+手动发布可能被 Vercel 拦下，提示 `The commit author doesn't have access to this team`。第一版发布成功，紧接着的第二次就遇到了这个提示；被拦的那次只改了说明文档，线上内容没有受影响。Vercel 免费版要求最新一次提交的作者是账号本人，按关联的 GitHub 账号或邮箱核对。Vercel 文档给的办法是在 Account Settings → Email 里添加并验证提交用的邮箱，见 <https://vercel.com/docs/deployments/troubleshoot-project-collaboration>。
+
+发布后可以对线上站点再核对一遍：
+
+```bash
+node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
+```
+
+其他说明：
+
+- 线上地址任何人都能打开，也可以被搜索引擎收录。如果正式发布前不想被收录，在 `vercel.json` 的全站响应头里加一条 `X-Robots-Tag: noindex`。
+- 每次发布还会生成一个带随机串的单次部署地址，那个地址需要登录 Vercel 才能看，对外请只用上面的线上地址。
+- 有了正式域名后，在 Vercel 控制台的 Domains 里添加，再按下文素材清单补上分享卡片的网址和图片。
 
 ## 改内容时去哪里
 
@@ -86,6 +119,8 @@ npm run check      # 一条命令跑完：代码检查 + 单元测试 + 生产�
 
 验收脚本在 1440px 和 390px 两种宽度下共做 186 项核对，全部通过；另有 94 项单元测试，全部通过。重新核对请运行 `npm run check`。
 
+部署后对线上站点 <https://zhixu-ten.vercel.app> 又跑了一遍（不含只能在本地做的第二套配置和截图，加上线上响应头的检查），共 173 项，全部通过。
+
 | 清单 | 结果 | 怎么核对的 |
 |---|---|---|
 | 从首页可进入产品演示、共建服务、研究、团队和合作区，手机导航可展开和收起 | 通过 | 逐个点击页眉导航、「洽谈试点」、首屏两个按钮和页脚导航，确认跳到对应区块且标题没有被吸顶的页眉挡住。手机上确认菜单默认收起，点「菜单」展开、再点收起，点导航项后自动收起，按 Esc 或点菜单以外的地方也会收起。 |
@@ -130,12 +165,12 @@ npm run check      # 一条命令跑完：代码检查 + 单元测试 + 生产�
 | 浏览器标签图标 | 临时图标（深青底色上一个「知」字） | 替换 `public/favicon.svg` |
 | 对外联系邮箱 | 未配置，合作区显示「准备试点需求」 | `src/config/site.ts` 的 `contactEmail` |
 | 注册主体全称、ICP 备案号 | 未配置，页脚不显示 | `src/config/site.ts` 的 `legal` |
-| 正式域名 | 未配置。分享卡片的图片和网址需要完整的域名，暂时没有加 | 定下来后在 `index.html` 补 `og:url`、`og:image` |
+| 正式域名 | 现在用的是 Vercel 分配的 `zhixu-ten.vercel.app`。分享卡片的图片和网址要等正式域名，暂时没有加 | 在 Vercel 控制台添加域名，再在 `index.html` 补 `og:url`、`og:image` |
 | 分享预览图（建议 1200×630） | 没有 | 放进 `public/`，在 `index.html` 补 `og:image` |
 | 其他团队成员、照片 | 只写了 Jingbo Wen，头像位置用姓名首字母 | `src/content/copy.ts` 的 `team.members` |
 | 合作机构、客户标志 | 没有放 | 确认可以公开后再加区块 |
 | 试点周期、节时目标 | 页面上没有写任何数字，服务区整体标注为「拟议方案」 | 如果要写，写进 `src/content/copy.ts` 并保留「拟议」标注 |
-| 是否公开发布、发布到哪里 | 未发布，仓库里没有部署配置 | 由负责人决定 |
+| 是否让搜索引擎收录、是否关联 GitHub 自动发布 | 已部署到 Vercel，可被收录，未关联自动发布 | 见上文「部署」 |
 
 ## 内容边界
 
