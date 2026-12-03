@@ -1,0 +1,242 @@
+/* ---------- 邮箱（配置了联系邮箱时才出现） ---------- */
+
+.mail {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--c-line-strong);
+}
+
+.mail__title {
+  color: var(--c-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.mail__address {
+  justify-self: start;
+  max-width: 100%;
+  color: var(--c-teal);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.mail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.mail__status:empty {
+  display: none;
+}
+
+.mail__status {
+  color: var(--c-teal);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mail__note {
+  color: var(--c-ink-2);
+  font-size: 0.875rem;
+}
+
+/* ---------- 准备试点需求 ---------- */
+
+.pilot {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+  padding: 1.5rem 1.25rem;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-l);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-2);
+}
+
+.pilot__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.pilot__group {
+  min-width: 0;
+}
+
+/* legend 在 fieldset 里不参与普通排版，这里让它表现得和一行普通标题一样。 */
+.pilot__legend {
+  display: block;
+  float: left;
+  width: 100%;
+  margin-bottom: 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.pilot__legend + * {
+  clear: left;
+}
+
+.pilot__hint {
+  margin: -0.375rem 0 0.75rem;
+  color: var(--c-ink-2);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* 业务类型：两列等宽，四个选项排成整齐的两行。 */
+.choices--grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.choices--grid .choice {
+  padding-block: 0.375rem;
+}
+
+/* 选项做成一整块可点的标签，原生的单选框和复选框保留在里面，状态一眼能看到。 */
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.875rem 0 0.75rem;
+  border: 1px solid var(--c-control);
+  border-radius: 10px;
+  background: var(--c-surface);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.choice input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--c-teal);
+  cursor: pointer;
+}
+
+.choice:has(input:checked) {
+  border-color: var(--c-teal);
+  background: var(--c-teal-wash);
+  font-weight: 600;
+}
+
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 3px;
+}
+
+.choice input:focus-visible {
+  outline: none;
+}
+
+.pilot__input {
+  display: block;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--c-control);
+  border-radius: 10px;
+  background: var(--c-surface);
+  /* 不小于 16px，避免 iOS 聚焦输入框时放大页面。 */
+  font-size: 1rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.pilot__input::placeholder {
+  color: var(--c-ink-3);
+  opacity: 1;
+}
+
+.pilot__input:focus-visible {
+  border-color: var(--c-teal);
+  outline-offset: 1px;
+}
+
+.pilot__summary {
+  padding: 0.875rem 1rem;
+  border: 1px dashed var(--c-line-strong);
+  border-radius: 10px;
+  background: var(--c-paper);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.pilot__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.pilot__copy {
+  min-width: 10.5rem;
+}
+
+.pilot__status {
+  flex: 1 1 12rem;
+  min-width: 0;
+  color: var(--c-teal);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.pilot__status:empty {
+  display: none;
+}
+
+.pilot__status[data-copy-state='failed'] {
+  color: var(--c-amber-ink);
+}
+
+.pilot__note {
+  padding-top: 1rem;
+  border-top: 1px solid var(--c-line);
+  color: var(--c-ink-2);
+  font-size: 0.875rem;
+}
+
+@media (hover: hover) {
+  .choice:hover {
+    border-color: var(--c-teal);
+  }
+}
+
+@media (min-width: 560px) {
+  .pilot {
+    padding: 2rem;
+  }
+}
+
+@media (max-width: 419.98px) {
+  .pilot__copy {
+    width: 100%;
+  }
+}

@@ -1,0 +1,65 @@
+/*
+ * 设计变量。
+ * 深青用于按钮与引用高亮，墨蓝用于文字，暖白用于背景。
+ * 文字与背景的搭配都按 WCAG AA（正文 4.5:1）核过，见 src/styles/contrast.test.ts。
+ */
+:root {
+  color-scheme: light;
+
+  /* 品牌色 */
+  --c-teal: #104b50;
+  --c-teal-deep: #0b383c;
+  --c-teal-line: #a9cbc6;
+  --c-teal-soft: #cfe4e0;
+  --c-teal-wash: #eef5f3;
+
+  /* 文字 */
+  --c-ink: #102740;
+  --c-ink-2: #3b4d61;
+  --c-ink-3: #56667a;
+
+  /* 背景与线条 */
+  --c-paper: #fafaf7;
+  --c-paper-2: #f3f3ed;
+  --c-surface: #ffffff;
+  --c-line: #e3e2da;
+  --c-line-strong: #c6c5ba;
+  /* 可操作控件（输入框、选项、次要按钮）的边框：与白底、暖白底的对比度不低于 3:1。 */
+  --c-control: #848b95;
+
+  /* 提示色：待补材料、日期待核对 */
+  --c-amber-ink: #7a4a00;
+  --c-amber-bg: #fbf1dc;
+  --c-amber-line: #e3c98f;
+
+  /* 页脚 */
+  --c-footer: #0d2136;
+  --c-footer-ink: #f3f5f6;
+  --c-footer-ink-2: #b6c2cd;
+
+  --c-focus: #104b50;
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Noto Sans CJK SC', 'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif;
+  /* 原文摘录和草稿用宋体，读起来像纸面材料。 */
+  --font-serif:
+    'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+
+  --shadow-1: 0 1px 2px rgba(16, 39, 64, 0.05), 0 4px 14px rgba(16, 39, 64, 0.05);
+  --shadow-2: 0 2px 4px rgba(16, 39, 64, 0.04), 0 18px 48px rgba(16, 39, 64, 0.1);
+
+  --container: 1160px;
+  --gutter: clamp(20px, 4vw, 40px);
+  --header-h: 60px;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --header-h: 68px;
+  }
+}

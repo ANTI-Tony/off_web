@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- 标题和描述由 vite.config.ts 从 src/config/site.ts 写入，不要在这里手改。 -->
+    <title>__SITE_TITLE__</title>
+    <meta name="description" content="__SITE_DESCRIPTION__" />
+    <meta name="theme-color" content="#fafaf7" />
+    <meta name="color-scheme" content="light" />
+    <!-- 页面上的金额和日期不是电话号码，不让手机浏览器自动加链接。 -->
+    <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="__SITE_TITLE__" />
+    <meta property="og:description" content="__SITE_DESCRIPTION__" />
+    <!-- 占位图标：拿到正式 Logo 后替换 public/favicon.svg。 -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div style="max-width: 40rem; margin: 3rem auto; padding: 0 1.25rem; line-height: 1.7">
+        <h1>__SITE_TITLE__</h1>
+        <p>__SITE_DESCRIPTION__</p>
+        <p>本页的产品演示需要启用 JavaScript 才能查看。</p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
