@@ -6,6 +6,9 @@
  * 需要本机装有 Google Chrome（脚本驱动系统里的 Chrome，不另外下载浏览器）。
  * 每次运行都会重拍 docs/screenshots/ 下的截图。
  *
+ * 核对已经部署的站点：node scripts/verify.mjs --url https://你的网址/
+ * 这种用法不做本地构建、不重拍截图，也不核对第二套配置，另外会检查线上的响应头。
+ *
  * 期望值（材料摘录、草稿原文、标题）在这里按规格单独写了一份，
  * 不从应用的数据文件里读，这样两边不一致时能查出来。
  */
@@ -975,9 +978,49 @@ async function takeScreenshots(browser, url) {
   return saved
 }
 
+/** 已部署站点的线上检查：能不能直接打开、静态文件的缓存、基本的安全响应头。 */
+async function checkDeployment(url, group) {
+  const response = await fetch(url, { redirect: 'manual' })
+  const html = await response.text()
+  check(group, '首页走 HTTPS，直接返回 200', url.startsWith('https://') && response.status === 200, `状态码 ${response.status}`)
+
+  const header = (name) => response.headers.get(name) ?? ''
+  const security = { nosniff: header('x-content-type-options'), referrer: header('referrer-policy'), frame: header('x-frame-options') }
+  check(group, '响应头：禁止猜测文件类型、限制来源信息、禁止被别的网站嵌入', security.nosniff === 'nosniff' && security.referrer === 'strict-origin-when-cross-origin' && security.frame === 'DENY', show(security))
+
+  const assets = [...html.matchAll(/(?:src|href)="([^"]*assets\/[^"]+)"/g)].map((match) => new URL(match[1], url).href)
+  const caches = []
+  for (const asset of assets) {
+    const assetResponse = await fetch(asset)
+    caches.push({ file: asset.split('/').pop(), status: assetResponse.status, cache: assetResponse.headers.get('cache-control') ?? '' })
+  }
+  check(group, `带哈希的 ${assets.length} 个脚本和样式文件都能取到，并标记为可长期缓存`, assets.length >= 2 && caches.every((item) => item.status === 200 && item.cache.includes('immutable')), show(caches))
+
+  const robots = header('x-robots-tag')
+  console.log(`  · 搜索引擎收录：${robots.includes('noindex') ? '响应头带 noindex，不会被收录' : '没有 noindex，可以被搜索引擎收录'}`)
+}
+
+/** 命令行里的 --url <网址>：核对已经部署的站点，而不是本地构建。 */
+function readTargetUrl() {
+  const args = process.argv.slice(2)
+  const index = args.findIndex((arg) => arg === '--url' || arg.startsWith('--url='))
+  if (index === -1) return null
+  const raw = args[index].startsWith('--url=') ? args[index].slice('--url='.length) : args[index + 1]
+  if (!raw) throw new Error('--url 后面要跟网址，例如 --url https://example.com/')
+  const url = new URL(raw)
+  url.hash = ''
+  return url.href
+}
+
 // ---------- 主流程 ----------
 
 async function main() {
+  const targetUrl = readTargetUrl()
+  if (targetUrl) {
+    await run({ mainUrl: targetUrl, altUrl: null, live: true })
+    return
+  }
+
   if (!existsSync(path.join(distDir, 'index.html'))) {
     console.error('没有找到 dist/index.html。请先运行 npm run build。')
     process.exit(2)
@@ -1014,13 +1057,28 @@ async function main() {
   const serve = (outDir, port) => preview({ root, logLevel: 'silent', build: { outDir }, preview: { port, host: '127.0.0.1', strictPort: false, open: false } })
   const mainServer = await serve(distDir, 4317)
   const altServer = await serve(altDir, 4327)
-  const mainUrl = mainServer.resolvedUrls.local[0]
-  const altUrl = altServer.resolvedUrls.local[0]
+  try {
+    await run({ mainUrl: mainServer.resolvedUrls.local[0], altUrl: altServer.resolvedUrls.local[0], live: false })
+  } finally {
+    await new Promise((resolve) => mainServer.httpServer.close(resolve))
+    await new Promise((resolve) => altServer.httpServer.close(resolve))
+  }
+}
 
+/**
+ * 逐项核对。
+ * live 为 true 时核对的是已部署的站点：跳过第二套配置和截图，加上线上响应头的检查。
+ */
+async function run({ mainUrl, altUrl, live }) {
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
-  console.log(`生产构建：${mainUrl}　浏览器：Chrome ${browser.version()}`)
+  console.log(`${live ? '已部署的站点' : '生产构建'}：${mainUrl}　浏览器：Chrome ${browser.version()}`)
 
   try {
+    if (live) {
+      section('【线上】部署检查')
+      await checkDeployment(mainUrl, '线上·部署')
+    }
+
     for (const [mode, viewport] of Object.entries(VIEWPORTS)) {
       const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] })
       const page = await context.newPage()
@@ -1061,21 +1119,23 @@ async function main() {
       await checkClipboardFallback(browser, mainUrl, '合作·权限受限', viewport)
     }
 
-    section('【第二套配置】清单 3：填入邮箱、Logo 和主体信息之后')
-    for (const viewport of Object.values(VIEWPORTS)) {
-      await checkAltConfig(browser, altUrl, '第二套配置', viewport)
+    if (altUrl) {
+      section('【第二套配置】清单 3：填入邮箱、Logo 和主体信息之后')
+      for (const viewport of Object.values(VIEWPORTS)) {
+        await checkAltConfig(browser, altUrl, '第二套配置', viewport)
+      }
     }
 
     section('【动态效果】')
     await checkMotion(browser, mainUrl, '动态效果')
 
-    section('【截图】')
-    const saved = await takeScreenshots(browser, mainUrl)
-    for (const file of saved) console.log(`  已保存 ${file}`)
+    if (!live) {
+      section('【截图】')
+      const saved = await takeScreenshots(browser, mainUrl)
+      for (const file of saved) console.log(`  已保存 ${file}`)
+    }
   } finally {
     await browser.close()
-    await new Promise((resolve) => mainServer.httpServer.close(resolve))
-    await new Promise((resolve) => altServer.httpServer.close(resolve))
   }
 
   const failed = results.filter((result) => !result.ok)
