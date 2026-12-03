@@ -220,7 +220,8 @@ main:focus-visible {
   }
 }
 
-@media (pointer: coarse) {
+/* 手指点按：触屏设备和窄屏上，小号按钮也给足 44px 高。 */
+@media (pointer: coarse), (max-width: 719px) {
   .btn--sm {
     min-height: 44px;
   }
