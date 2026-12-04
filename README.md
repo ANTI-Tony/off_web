@@ -4,8 +4,6 @@ Damox（口号 *Intelligent in your hand*）的单页中文官网：行业专用
 
 线上地址：<https://zhixu-ten.vercel.app>（2026-12-04 按负责人要求部署到 Vercel。网址里的 `zhixu` 是改名前的项目名）。
 
-**线上目前还是 12-04 的旧版本（知序科技、面向律所、团队区有姓名）。** 12-05 的改版已经推送到 GitHub，但发布被 Vercel 拦下，需要负责人先做一步设置，见下文「部署」。
-
 项目状态：**共建规划中**。
 
 2026-12-05 按负责人要求改版：品牌由「知序科技」改为 Damox；全站从「面向税法律所」改为面向各行各业，新增「适用场景」区块；团队区不再写个人姓名，改为一段介绍。最初的开发计划（《知序科技_官网开发计划.md》）里的页面结构、演示交互、视觉与验收清单仍然沿用，文案以本仓库 `src/content/` 为准。
@@ -40,22 +38,18 @@ npm run check      # 一条命令跑完：代码检查 + 单元测试 + 生产�
 
 站点部署在 Vercel，项目名 `zhixu`（改名前起的，没有跟着改），线上地址 <https://zhixu-ten.vercel.app>（`zhixu.vercel.app` 已被别人占用，这是 Vercel 分配的地址）。想让网址也带 Damox，可以在 Vercel 控制台的 Domains 里另加一个域名。构建方式、静态文件缓存和几个安全响应头写在 `vercel.json` 里。
 
-2026-12-04 用 Vercel 命令行发布了第一版。**现在推送到 GitHub 不会自动更新线上**，Vercel 项目还没有和这个仓库关联。
+2026-12-04 用 Vercel 命令行发布了第一版。2026-12-05 负责人把 Vercel 项目和这个仓库关联了起来（`npx vercel git connect`），**此后推送到 `main` 就会自动发布到线上**，一般一两分钟内生效。发布进度可以在 Vercel 控制台的 Deployments 里看，或者在仓库目录运行 `npx vercel ls`。
 
-### 为什么改版还没上线
+### 不要用命令行直接发布
 
-命令行发布（`npx vercel deploy --prod`）被 Vercel 拦下，提示 `The commit author doesn't have access to this team`。12-04 第一次发布成功，之后的两次（12-04 一次、12-05 改版一次）都被拦，同一个提交作者为什么第一次能过，没有查清。Vercel 免费版要求提交作者是账号本人，按关联的 GitHub 账号或账号里验证过的邮箱核对；这个仓库的提交邮箱不在 Vercel 账号里。被拦的发布不会影响线上，只是项目的部署列表里会多出几条 Blocked 记录。
+`npx vercel deploy --prod` 在这个项目上会被 Vercel 拦下，提示 `The commit author doesn't have access to this team`。12-04 第一次发布成功，之后的两次都被拦，同一个提交作者为什么第一次能过，没有查清。Vercel 免费版要求提交作者是账号本人，按关联的 GitHub 账号或账号里验证过的邮箱核对；这个仓库的提交邮箱不在 Vercel 账号里。被拦的发布不影响线上，项目的部署列表里留有两条 Blocked 记录。
 
-### 怎么让改版上线（二选一，都需要账号本人操作）
+如果以后确实需要命令行发布，先在 Vercel 的 Account Settings → Email 里添加并验证提交用的邮箱，见 <https://vercel.com/docs/deployments/troubleshoot-project-collaboration>。
 
-1. **把 Vercel 项目和 GitHub 仓库关联**（推荐）。在仓库目录运行一次 `npx vercel git connect`，或者在 Vercel 控制台的项目设置（Settings → Git）里关联 `ANTI-Tony/off_web`。之后每次推送到 `main` 自动发布。负责人的个人主页就是这样发布的，用的是同一个提交邮箱，一直正常。关联本身不会触发发布，关联后再推送一次提交即可。
-2. **在 Vercel 账号里添加并验证提交用的邮箱**（Account Settings → Email）。验证后命令行发布就不会再被拦，见 <https://vercel.com/docs/deployments/troubleshoot-project-collaboration>。
-
-命令行手动发布的步骤：
+推送前先在本地确认没问题：
 
 ```bash
-npm run check                      # 先在本地确认没问题
-npx vercel deploy --prod           # 发布到线上（本机需要先 npx vercel login）
+npm run check
 ```
 
 发布后可以对线上站点再核对一遍：
@@ -193,7 +187,7 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 | 团队成员、照片 | 按负责人要求不写姓名，也没有照片 | 以后要加，在 `src/components/Team.tsx` 和 `src/content/copy.ts` 的 `team` 里补 |
 | 合作机构、客户标志 | 没有放 | 确认可以公开后再加区块 |
 | 试点周期、节时目标 | 页面上没有写任何数字，服务区整体标注为「拟议方案」 | 如果要写，写进 `src/content/copy.ts` 并保留「拟议」标注 |
-| 是否让搜索引擎收录、是否关联 GitHub 自动发布 | 已部署到 Vercel，可被收录，未关联自动发布 | 见上文「部署」 |
+| 是否让搜索引擎收录 | 已部署到 Vercel，可被收录 | 见上文「部署」 |
 
 ## 内容边界
 
