@@ -33,6 +33,41 @@ describe('品牌', () => {
   })
 })
 
+describe('首屏与名字的由来', () => {
+  const beats = copy.story.beats(siteConfig.brandName)
+
+  it('首屏标题分成两个词组，按钮各自指向页面上存在的区块', () => {
+    expect(copy.hero.titleParts).toHaveLength(2)
+    expect(copy.hero.titleParts.every((part) => part.length > 0)).toBe(true)
+    expect(copy.sectionIds).toContain(copy.hero.primary.target)
+    expect(copy.sectionIds).toContain(copy.hero.secondary.target)
+    expect(copy.hero.primary.target).toBe('demo')
+  })
+
+  it('首屏的画面有文字说明（给读屏软件和没有动画的情况）', () => {
+    expect(copy.hero.visualLabel).toContain('剑')
+  })
+
+  it('首屏下面是三段：名字的由来、拆成小模型、连成本地协作', () => {
+    expect(beats).toHaveLength(3)
+    expect(beats[0]!.title).toBe('达摩克利斯之剑')
+    expect(beats[0]!.body).toContain(siteConfig.brandName)
+    expect(beats[1]!.body).toContain('小模型')
+    expect(new Set(beats.map((beat) => beat.title)).size).toBe(3)
+  })
+
+  it('讲到还没做出来的能力时保留「规划」二字，三段里都没有数字', () => {
+    expect(beats[2]!.body).toContain('规划')
+    expect(allText(beats)).not.toMatch(/\d/)
+    expect(copy.hero.lead).not.toMatch(/\d/)
+  })
+
+  it('演示区写明用的是虚构材料、不上传文件', () => {
+    expect(copy.demoSection.note).toContain('虚构材料')
+    expect(copy.demoSection.note).toContain('不上传')
+  })
+})
+
 describe('通用定位', () => {
   it('文案不针对律所：没有律所、律师、贵所、所内、案件这些说法', () => {
     for (const word of ['律所', '律师', '贵所', '所内', '案件', '案卷', '税务案件', '问询函']) {

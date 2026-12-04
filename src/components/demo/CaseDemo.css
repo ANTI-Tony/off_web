@@ -1,10 +1,11 @@
 /* ---------- 外框 ---------- */
 
 .demo {
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--c-line-strong);
   border-radius: var(--radius-l);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
+  /* 很淡的一圈外光，让这块面板从黑底里浮出来。 */
+  box-shadow: 0 0 120px rgba(255, 255, 255, 0.035);
 }
 
 /* 手机：标注和重置按钮一行，示例标题另起一行。宽屏：三者排成一行。 */
@@ -18,8 +19,6 @@
   gap: 0.625rem 0.875rem;
   padding: 0.875rem 1.25rem;
   border-bottom: 1px solid var(--c-line);
-  border-radius: calc(var(--radius-l) - 1px) calc(var(--radius-l) - 1px) 0 0;
-  background: var(--c-paper-2);
 }
 
 .demo__label {
@@ -31,7 +30,7 @@
   grid-area: title;
   min-width: 0;
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
 }
 
@@ -64,10 +63,10 @@
 .demo__col-title {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.875rem;
-  font-size: 1rem;
-  font-weight: 700;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
   line-height: 1.4;
 }
 
@@ -77,25 +76,24 @@
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
+  border: 1px solid var(--c-line-strong);
   border-radius: 50%;
-  background: var(--c-ink);
-  color: #fff;
-  font-size: 0.8125rem;
+  color: var(--c-ink-2);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
   line-height: 1;
 }
 
 .demo__count {
   margin-left: auto;
-  color: var(--c-ink-2);
+  color: var(--c-ink-3);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .demo__notice {
   padding: 0.75rem 1.25rem;
   border-top: 1px solid var(--c-line);
-  border-radius: 0 0 calc(var(--radius-l) - 1px) calc(var(--radius-l) - 1px);
-  background: var(--c-paper-2);
   color: var(--c-ink-2);
   font-size: 0.875rem;
 }
@@ -124,14 +122,14 @@
   }
 }
 
-/* 桌面：问询事项 / 原始材料 / 答复草稿 三栏。 */
+/* 桌面：核对事项 / 原始材料 / 结论草稿 三栏。 */
 @media (min-width: 1024px) {
   .demo__grid {
     grid-template-columns: 17.5rem minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .demo__col {
-    padding: 1.375rem 1.25rem 1.5rem;
+    padding: 1.5rem 1.375rem 1.625rem;
   }
 
   .demo__col--issues {
@@ -148,7 +146,7 @@
   }
 }
 
-/* ---------- 第一栏：问询事项 ---------- */
+/* ---------- 第一栏：核对事项 ---------- */
 
 .issues {
   display: grid;
@@ -163,18 +161,19 @@
   padding: 0.875rem 1rem;
   border: 1px solid var(--c-control);
   border-radius: var(--radius-m);
-  background: var(--c-surface);
+  background: transparent;
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
+/* 当前事项：白色边框、抬亮的底色，左侧一条白线，再加「当前查看」四个字。 */
 .issue[aria-pressed='true'] {
-  border-color: var(--c-teal);
-  background: var(--c-teal-wash);
-  box-shadow: inset 4px 0 0 var(--c-teal);
+  border-color: var(--c-white);
+  background: var(--c-surface-3);
+  box-shadow: inset 3px 0 0 var(--c-white);
 }
 
 .issue__top {
@@ -186,17 +185,17 @@
 }
 
 .issue__label {
-  color: var(--c-teal);
+  color: var(--c-ink-2);
   font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.1em;
 }
 
 .issue__current {
   padding: 0 0.5rem;
-  border-radius: 999px;
-  background: var(--c-teal);
-  color: #fff;
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  color: var(--c-on-white);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.7;
@@ -205,7 +204,7 @@
 
 .issue__question {
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
 }
 
@@ -216,7 +215,7 @@
 
 @media (hover: hover) {
   .issue:hover {
-    border-color: var(--c-teal);
+    border-color: var(--c-white);
   }
 }
 
@@ -230,26 +229,12 @@
 .material {
   position: relative;
   padding: 0.875rem 1rem 1rem;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--c-line-strong);
   border-radius: var(--radius-m);
-  background: var(--c-paper);
+  background: var(--c-surface-2);
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
-}
-
-/* 折角，呼应品牌里的折页符号。 */
-.material::after {
-  position: absolute;
-  top: -1px;
-  right: -1px;
-  width: 18px;
-  height: 18px;
-  border-bottom: 1px solid var(--c-line);
-  border-left: 1px solid var(--c-line);
-  border-bottom-left-radius: 6px;
-  background: linear-gradient(225deg, var(--c-surface) 50%, var(--c-teal-soft) 50%);
-  content: '';
 }
 
 .material__head {
@@ -257,24 +242,22 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem 0.5rem;
-  padding-right: 1rem;
 }
 
 .material__no {
   padding: 0 0.375rem;
   border: 1px solid var(--c-line-strong);
   border-radius: 4px;
-  background: var(--c-surface);
   color: var(--c-ink-2);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.6;
   white-space: nowrap;
 }
 
 .material__title {
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
 }
 
@@ -282,9 +265,9 @@
 .material__role {
   padding: 0 0.5rem;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.7;
   white-space: nowrap;
 }
@@ -299,9 +282,9 @@
 }
 
 .material--support .material__role {
-  border-color: var(--c-teal-line);
-  background: var(--c-teal-wash);
-  color: var(--c-teal);
+  border-color: var(--c-control);
+  background: var(--c-surface-3);
+  color: var(--c-white);
 }
 
 .material--statement .material__role {
@@ -316,18 +299,19 @@
 }
 
 .material__excerpt {
-  margin-top: 0.625rem;
+  margin-top: 0.75rem;
   padding-left: 0.75rem;
   border-left: 2px solid var(--c-line-strong);
-  font-family: var(--font-serif);
-  font-size: 1.0625rem;
-  line-height: 1.8;
+  font-size: 1rem;
+  line-height: 1.85;
 }
 
-/* 被当前事项引用的片段：像荧光笔划过的下半截。 */
+/* 被当前事项引用的片段：一块抬亮的底色。 */
 .material__excerpt mark {
-  padding: 0.1em 0.05em;
-  background: linear-gradient(transparent 52%, var(--c-teal-soft) 52%);
+  padding: 0.12em 0.1em;
+  border-radius: 3px;
+  background: var(--c-mark);
+  color: var(--c-white);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
@@ -341,35 +325,26 @@
 /* 本事项没有引用的材料：虚线边框，文字标注「本事项未引用」。 */
 .material--unused {
   border-style: dashed;
-  border-color: var(--c-line-strong);
   background: transparent;
 }
 
-.material--unused::after {
-  display: none;
-}
-
 .material--unused .material__excerpt {
-  color: var(--c-ink-2);
+  color: var(--c-ink-3);
 }
 
-/* 点击引用后被定位的材料：加粗的深青边框，并写出「已定位」。 */
+/* 点击引用后被定位的材料：白色的粗边框，并写出「已定位」。 */
 .material.is-located {
-  border-color: var(--c-teal);
-  box-shadow: 0 0 0 2px var(--c-teal);
+  border-color: var(--c-white);
+  box-shadow: 0 0 0 1px var(--c-white);
   animation: material-flash 1s ease-out;
 }
 
-.material.is-located::after {
-  border-color: var(--c-teal);
-}
-
 .material.is-located .material__excerpt {
-  border-left-color: var(--c-teal);
+  border-left-color: var(--c-white);
 }
 
 .material.is-located .material__excerpt mark {
-  background: var(--c-teal-soft);
+  background: var(--c-mark-strong);
 }
 
 .material__located {
@@ -378,9 +353,9 @@
   justify-content: space-between;
   gap: 0.5rem;
   margin-top: 0.5rem;
-  color: var(--c-teal);
+  color: var(--c-white);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .material__located-label {
@@ -397,7 +372,7 @@
 }
 
 .material--new {
-  animation: material-enter 0.35s ease-out;
+  animation: material-enter 0.45s var(--ease-out);
 }
 
 .material--new.is-located {
@@ -406,11 +381,11 @@
 
 @keyframes material-flash {
   from {
-    background: var(--c-teal-soft);
+    background: var(--c-mark);
   }
 
   to {
-    background: var(--c-paper);
+    background: var(--c-surface-2);
   }
 }
 
@@ -435,9 +410,9 @@
   gap: 0.75rem;
   margin-top: 0.75rem;
   padding: 0.875rem 1rem;
-  border: 1px dashed var(--c-teal-line);
+  border: 1px dashed var(--c-control);
   border-radius: var(--radius-m);
-  background: var(--c-teal-wash);
+  background: var(--c-surface-2);
 }
 
 .supplement[data-added='true'] {
@@ -456,7 +431,7 @@
 
 .supplement__text strong {
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .supplement__text span {
@@ -471,7 +446,7 @@
   font-size: 1.0625rem;
 }
 
-/* ---------- 第三栏：答复草稿 ---------- */
+/* ---------- 第三栏：结论草稿 ---------- */
 
 .draft {
   display: grid;
@@ -493,17 +468,18 @@
   gap: 0.375rem;
   padding: 0.1875rem 0.625rem;
   border: 1px solid var(--c-amber-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--c-amber-bg);
   color: var(--c-amber-ink);
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .draft__status[data-kind='review'] .draft__status-label {
-  border-color: var(--c-teal);
-  background: var(--c-teal);
-  color: #fff;
+  border-color: var(--c-white);
+  background: var(--c-white);
+  color: var(--c-on-white);
+  font-weight: 600;
 }
 
 .draft__status-detail {
@@ -512,11 +488,10 @@
 
 .draft__text {
   padding: 1rem 1.125rem;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--c-line-strong);
   border-radius: var(--radius-m);
-  background: var(--c-paper);
-  font-family: var(--font-serif);
-  font-size: 1.125rem;
+  background: var(--c-surface-2);
+  font-size: 1.0625rem;
   line-height: 2;
 }
 
@@ -529,39 +504,42 @@
   height: 1.5rem;
   margin: 0 0.1875rem;
   padding: 0 0.3125rem;
-  border: 1px solid var(--c-teal);
+  border: 1px solid var(--c-control);
   border-radius: 6px;
-  background: var(--c-surface);
-  color: var(--c-teal);
-  font-family: var(--font-sans);
+  background: transparent;
+  color: var(--c-white);
+  font-family: var(--font-display);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
   vertical-align: 0.15em;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .cite.is-active {
-  background: var(--c-teal);
-  color: #fff;
+  border-color: var(--c-white);
+  background: var(--c-white);
+  color: var(--c-on-white);
 }
 
 @media (hover: hover) {
   .cite:hover {
-    background: var(--c-teal);
-    color: #fff;
+    border-color: var(--c-white);
+    background: var(--c-white);
+    color: var(--c-on-white);
   }
 }
 
 .draft__block-title {
   margin-bottom: 0.5rem;
-  color: var(--c-ink-2);
+  color: var(--c-ink-3);
   font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.1em;
 }
 
 .refs {
@@ -577,18 +555,20 @@
   min-height: 44px;
   padding: 0.375rem 0.75rem 0.375rem 0.5rem;
   border: 1px solid var(--c-control);
-  border-radius: 8px;
-  background: var(--c-surface);
+  border-radius: 10px;
+  background: transparent;
   font-size: 0.875rem;
   line-height: 1.5;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .ref.is-active {
-  border-color: var(--c-teal);
-  background: var(--c-teal-wash);
+  border-color: var(--c-white);
+  background: var(--c-surface-3);
 }
 
 .ref__no {
@@ -597,17 +577,19 @@
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  border: 1px solid var(--c-teal);
+  border: 1px solid var(--c-control);
   border-radius: 6px;
-  color: var(--c-teal);
+  color: var(--c-white);
+  font-family: var(--font-display);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
 }
 
 .ref.is-active .ref__no {
-  background: var(--c-teal);
-  color: #fff;
+  border-color: var(--c-white);
+  background: var(--c-white);
+  color: var(--c-on-white);
 }
 
 .ref__body {
@@ -620,7 +602,7 @@
 }
 
 .ref__source {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ref__role {
@@ -630,15 +612,19 @@
 
 .ref__action {
   flex: none;
-  color: var(--c-teal);
+  color: var(--c-ink-2);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
+}
+
+.ref.is-active .ref__action {
+  color: var(--c-white);
 }
 
 @media (hover: hover) {
   .ref:hover {
-    border-color: var(--c-teal);
+    border-color: var(--c-white);
   }
 }
 
@@ -672,9 +658,9 @@
 .draft__note {
   margin-top: 0.5rem;
   padding: 0.5rem 0.75rem;
-  border-left: 3px solid var(--c-teal);
+  border-left: 2px solid var(--c-white);
   border-radius: 0 6px 6px 0;
-  background: var(--c-teal-wash);
+  background: var(--c-surface-2);
   font-size: 0.875rem;
   line-height: 1.65;
 }
@@ -691,17 +677,17 @@
   border: 1px solid var(--c-amber-line);
   border-radius: var(--radius-m);
   border-spacing: 0;
-  background: var(--c-surface);
+  background: var(--c-surface-2);
   font-size: 0.875rem;
   line-height: 1.5;
 }
 
 .compare caption {
   padding-bottom: 0.5rem;
-  color: var(--c-ink-2);
+  color: var(--c-ink-3);
   font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   text-align: left;
 }
 
@@ -709,7 +695,7 @@
   margin-left: 0.5rem;
   padding: 0.0625rem 0.5rem;
   border: 1px solid var(--c-amber-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--c-amber-bg);
   color: var(--c-amber-ink);
   letter-spacing: 0;
@@ -724,19 +710,21 @@
 }
 
 .compare th {
-  border-bottom: 1px solid var(--c-line);
+  border-bottom: 1px solid var(--c-line-strong);
   color: var(--c-ink-2);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .compare tbody tr + tr td {
-  border-top: 1px solid var(--c-line);
+  border-top: 1px solid var(--c-line-strong);
 }
 
 .compare td strong {
+  color: var(--c-white);
   font-size: 1rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -773,7 +761,7 @@
     padding: 0.625rem 0.875rem;
     border: 1px solid var(--c-amber-line);
     border-radius: var(--radius-m);
-    background: var(--c-surface);
+    background: var(--c-surface-2);
   }
 
   .compare td,
@@ -790,7 +778,7 @@
     flex: none;
     color: var(--c-ink-2);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 500;
     content: attr(data-label);
   }
 }

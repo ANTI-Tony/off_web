@@ -4,9 +4,13 @@
  *
  * 清单来自最初的开发计划第 6 节；2026-12-05 品牌改为 Damox、定位改为面向各行业，
  * 这里的期望文案随之更新，并加上「不再出现旧品牌名和律所措辞」的核对。
+ * 同一天首页改为黑底，首屏换成随滚动变化的三维画面（一把悬着的剑），
+ * 脚本相应增加了对画面、滚动叙事、入场动效、自定义光标和各种降级情况的核对。
  *
  * 用法：npm run verify（会先做一次生产构建，再跑本脚本）。
  * 需要本机装有 Google Chrome（脚本驱动系统里的 Chrome，不另外下载浏览器）。
+ * 核对三维画面需要显卡：脚本会让无头 Chrome 用上显卡；拿不到硬件 WebGL 的机器上，
+ * 这一部分会跳过并在输出里写明，其余照常核对。
  * 每次运行都会重拍 docs/screenshots/ 下的截图。
  *
  * 核对已经部署的站点：node scripts/verify.mjs --url https://你的网址/
@@ -15,7 +19,7 @@
  * 期望值（材料摘录、草稿原文、标题、各区块文案）在这里单独写了一份，
  * 不从应用的数据文件里读，这样两边不一致时能查出来。改文案时两边都要改。
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -42,9 +46,20 @@ const SPEC = {
     ['技术与研究', 'research'],
     ['团队', 'team'],
   ],
-  heroTitle: '让专业 AI 在你的设备上工作。',
-  heroLead:
-    '我们为各行各业的专业团队开发在本地运行的行业小模型。从你们的一类重复工作开始，帮团队找到支持结论的材料，并看清还缺哪一份依据。',
+  heroTitle: '把智能，握在自己手里。',
+  heroLead: '为各行各业的专业团队，开发在本地运行的行业小模型。',
+  heroButtons: [
+    ['体验材料核对', '#demo'],
+    ['查看共建方案', '#services'],
+  ],
+  // 首屏画面的文字说明（给读屏软件）
+  heroVisual: '一把用细线悬着的剑，剑尖朝下。',
+  // 首屏下面的三段：小标题、标题、正文
+  story: [
+    ['名字的由来', '达摩克利斯之剑', 'Damox 的名字取自这把剑。传说里，它用一根马鬃悬在王座上方，坐在下面的人只能仰头看着。我们想把它取下来，交到使用者自己手里。'],
+    ['行业小模型', '把一把剑，拆成许多个小模型', '我们为一类具体的工作训练一个专用的小模型，让它熟悉这个行业的材料和判断依据，并且能在你自己的设备上运行。'],
+    ['本地协作', '从悬在头顶，到握在手里', '规划由电脑或内部服务器处理整批材料，手机负责查看与确认。资料不必离开本地，每个结论都能回到原始材料，最后由人确认。'],
+  ],
   docs: {
     contract: { title: '服务合同 · 第 4 页', excerpt: '乙方提供系统实施咨询服务，服务费 80,000 元。' },
     bank: { title: '银行流水 · 第 2 页', excerpt: '4 月 12 日向乙方支付 80,000 元，摘要为咨询服务费。' },
@@ -64,6 +79,7 @@ const SPEC = {
     contact: '从你们的一类重复工作开始',
   },
   demoLead: '选择一个事项，查看支持材料、尚缺的信息和待人工确认的结论。',
+  demoNote: '演示使用虚构材料，在浏览器内运行，无需账号，也不上传文件。',
   // 行业、例子
   scenarios: [
     ['法律与财税', '合同审查、问询答复、尽职调查'],
@@ -110,6 +126,12 @@ const ALT = {
   icp: '示例备案号（验收用）',
 }
 
+/** 可以当文字读的构建产物。字体等二进制文件不在其中。 */
+const TEXT_FILE = /\.(?:html|js|css|svg|txt)$/
+
+/** 字体许可文件在站点里的位置（源文件在 public/licenses/）。 */
+const FONT_LICENSE = 'licenses/OFL-Sora.txt'
+
 const VIEWPORTS = {
   desktop: {
     label: '桌面 1440',
@@ -125,10 +147,13 @@ const VIEWPORTS = {
 
 const results = []
 
+/** 设了环境变量 VERIFY_VERBOSE=1 时，通过的项目也打印量到的数值，方便看离门槛还有多远。 */
+const verbose = process.env.VERIFY_VERBOSE === '1'
+
 function check(group, name, ok, detail = '') {
   results.push({ group, name, ok: Boolean(ok), detail })
   const mark = ok ? '✓' : '✗'
-  console.log(`  ${mark} ${name}${!ok && detail ? `\n      ${detail}` : ''}`)
+  console.log(`  ${mark} ${name}${(!ok || verbose) && detail ? `\n      ${detail}` : ''}`)
 }
 
 function section(title) {
@@ -302,12 +327,8 @@ function focusRing(page) {
     const active = document.activeElement
     // 单选框和复选框的焦点线画在包着它的整块标签上。
     const target = active.closest('.choice') ?? active
-    const drawn = (style) => style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2
-    const own = getComputedStyle(target)
-    // 首屏预览卡片的链接把焦点线画在铺满整张卡片的 ::after 上。
-    const after = getComputedStyle(target, '::after')
-    const onAfter = after.content !== 'none' && drawn(after)
-    return { visible: drawn(own) || onAfter, width: onAfter ? after.outlineWidth : own.outlineWidth }
+    const style = getComputedStyle(target)
+    return { visible: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2, width: style.outlineWidth }
   })
 }
 
@@ -336,6 +357,293 @@ function watchErrors(page) {
   return errors
 }
 
+// ---------- 首屏画面的辅助函数 ----------
+
+/**
+ * 无头 Chrome 默认不用显卡，页面会判断为「没有硬件 WebGL」而只显示线稿。
+ * 这几个参数让它用上显卡，这样才能核对首屏的三维画面。
+ */
+const GPU_ARGS = ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])]
+
+/** 这个浏览器能不能拿到硬件 WebGL2。判断方式和页面里的一样（见 src/three/SwordScene.ts）。 */
+async function hasHardwareWebGL(browser) {
+  const page = await browser.newPage()
+  const ok = await page.evaluate(() =>
+    Boolean(document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })),
+  )
+  await page.close()
+  return ok
+}
+
+/** 等首屏的画面就绪：三维场景画出来了（webgl），或者已经换成线稿（fallback）。 */
+async function storyReady(page) {
+  await page.waitForFunction(
+    () => {
+      const story = document.querySelector('[data-story]')
+      return Boolean(story) && story.dataset.visual !== 'loading'
+    },
+    null,
+    { timeout: 15000 },
+  )
+  return page.evaluate(() => document.querySelector('[data-story]').dataset.visual)
+}
+
+/** 滚到首屏叙事的第几段：0 是首屏，1 到 3 是后面三段，可以带小数（两段之间）。 */
+function scrollToBeat(page, beat) {
+  return page.evaluate((target) => {
+    const story = document.querySelector('[data-story]')
+    const panels = [...story.querySelectorAll('.story__panel')]
+    const base = story.getBoundingClientRect().top + window.scrollY
+    const index = Math.min(panels.length - 2, Math.floor(target))
+    const from = panels[index].offsetTop
+    const to = panels[index + 1].offsetTop
+    window.scrollTo({ top: base + from + (to - from) * (target - index), behavior: 'instant' })
+  }, beat)
+}
+
+/** 首屏叙事当前的状态：演到第几段、每段文字的透明度和位置、页眉是不是透明的。 */
+function readStory(page) {
+  return page.evaluate(() => {
+    const story = document.querySelector('[data-story]')
+    const stage = story.querySelector('.story__stage')
+    const header = document.querySelector('[data-site-header]')
+    const contents = [...story.querySelectorAll('[data-story-content]')]
+    const fallback = story.querySelector('[data-sword-fallback]')
+    const alpha = (color) => {
+      const parts = color.match(/[\d.]+/g) ?? []
+      return parts.length === 4 ? Number(parts[3]) : 1
+    }
+    const box = fallback?.getBoundingClientRect()
+    return {
+      visual: story.dataset.visual,
+      animated: story.dataset.animated,
+      beat: Number(story.dataset.beat),
+      opacity: contents.map((content) => Number(Number(getComputedStyle(content).opacity).toFixed(2))),
+      tops: contents.map((content) => Math.round(content.getBoundingClientRect().top)),
+      stage: getComputedStyle(stage).position,
+      // 整段叙事有几屏高
+      screens: Number((story.getBoundingClientRect().height / window.innerHeight).toFixed(2)),
+      header: {
+        bottom: Math.round(header.getBoundingClientRect().bottom),
+        solid: header.dataset.solid,
+        alpha: alpha(getComputedStyle(header).backgroundColor),
+      },
+      fallback: box ? { top: Math.round(box.top), bottom: Math.round(box.bottom), center: Math.round(box.left + box.width / 2) } : null,
+      width: document.documentElement.clientWidth,
+      height: window.innerHeight,
+    }
+  })
+}
+
+/** 把文字、页眉和光标藏起来，只拍首屏的画面（画布或线稿）。 */
+async function captureStage(page) {
+  const hide = await page.addStyleTag({
+    content: '.story__panels, [data-site-header], [data-cursor-layer] { visibility: hidden !important }',
+  })
+  const clip = await page.evaluate(() => {
+    const box = document.querySelector('.story__stage').getBoundingClientRect()
+    const top = Math.max(0, box.top)
+    return { x: 0, y: top, width: document.documentElement.clientWidth, height: Math.max(1, Math.min(window.innerHeight, box.bottom) - top) }
+  })
+  const png = await page.screenshot({ clip })
+  await hide.evaluate((node) => node.remove())
+  return { base64: png.toString('base64'), clip }
+}
+
+/**
+ * 数出一张画面里亮的像素，量出它们占的范围，并数出有几团。单位都是 CSS 像素。
+ * 只有那把剑时是一团；散开重聚之后，每个小模型各是一团。
+ */
+function measureLight(page, shot, guard = 0) {
+  return page.evaluate(async ({ base64, clip, guard }) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${base64}`
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.naturalWidth
+    canvas.height = image.naturalHeight
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, 0, 0)
+    const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height)
+    const scale = width / clip.width
+
+    // 画面是黑白的，看绿色通道就够了。把画面分成 6 个 CSS 像素见方的小格，记下每格里亮点的数量。
+    const cell = Math.round(6 * scale)
+    const columns = Math.ceil(width / cell)
+    const rows = Math.ceil(height / cell)
+    const counts = new Uint16Array(columns * rows)
+    let strong = 0
+    // 悬线有没有伸进页眉上有文字的那一行：画面正中左右各 24 个 CSS 像素、顶端往下 guard 个像素的范围里，
+    // 数一数不算暗的点。悬线很细也不算亮，所以这里的门槛比上面低得多。
+    // 实测（有动画时）：悬线淡出，这个数是 0 到 1，偶尔有一颗星点；把淡出去掉，则在 20 以上。
+    // 静止的那一帧里悬线本来就暗得多，去不去掉淡出都数不到，这一项在那里只起兜底作用。
+    let aboveGuard = 0
+    const guardRow = (guard - clip.y) * scale
+    const guardLeft = width / 2 - 24 * scale
+    const guardRight = width / 2 + 24 * scale
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const value = data[(y * width + x) * 4 + 1]
+        if (value >= 30 && y < guardRow && x >= guardLeft && x < guardRight) aboveGuard++
+        if (value < 140) continue
+        strong++
+        counts[Math.floor(y / cell) * columns + Math.floor(x / cell)]++
+      }
+    }
+
+    // 一格里至少有 3 个 CSS 像素大小的亮点才算数：背景里零星的星点、那根细悬线都不算。
+    const need = 3 * scale * scale
+    const lit = (index) => counts[index] >= need
+    // 把挨着的格子连成团。中间只隔一格的也算挨着：线稿一样的剑柄、缠绕线之间有小空隙。
+    const seen = new Uint8Array(columns * rows)
+    const blobs = []
+    for (let start = 0; start < counts.length; start++) {
+      if (seen[start] || !lit(start)) continue
+      const blob = { cells: 0, left: columns, right: -1, top: rows, bottom: -1 }
+      const queue = [start]
+      seen[start] = 1
+      while (queue.length > 0) {
+        const index = queue.pop()
+        const x = index % columns
+        const y = (index - x) / columns
+        blob.cells++
+        blob.left = Math.min(blob.left, x)
+        blob.right = Math.max(blob.right, x)
+        blob.top = Math.min(blob.top, y)
+        blob.bottom = Math.max(blob.bottom, y)
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const nx = x + dx
+            const ny = y + dy
+            if (nx < 0 || ny < 0 || nx >= columns || ny >= rows) continue
+            const next = ny * columns + nx
+            if (seen[next] || !lit(next)) continue
+            seen[next] = 1
+            queue.push(next)
+          }
+        }
+      }
+      // 只有两三格大的不算一团（连线上移动的亮点）。
+      if (blob.cells >= 6) blobs.push(blob)
+    }
+
+    const size = 6
+    const offset = Math.round(clip.y)
+    const summary = { strong: Math.round(strong / scale ** 2), aboveGuard: Math.round(aboveGuard / scale ** 2) }
+    if (blobs.length === 0) return { ...summary, blobs: 0, left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0, center: 0 }
+    const left = Math.min(...blobs.map((blob) => blob.left)) * size
+    const right = (Math.max(...blobs.map((blob) => blob.right)) + 1) * size
+    const top = offset + Math.min(...blobs.map((blob) => blob.top)) * size
+    const bottom = offset + (Math.max(...blobs.map((blob) => blob.bottom)) + 1) * size
+    return {
+      ...summary,
+      blobs: blobs.length,
+      left,
+      right,
+      top,
+      bottom,
+      width: right - left,
+      height: bottom - top,
+      center: Math.round((left + right) / 2),
+    }
+  }, { ...shot, guard })
+}
+
+/**
+ * 比较同一时刻的两帧画面：before 里空着的地方，after 里新亮起来多少个像素（fresh）；
+ * 反过来，before 里亮着、after 里没有了的有多少（lost）。
+ * 用来确认小模型之间画出了连线：连线穿过的是原本空着的地方，而小模型本身没有变。
+ */
+function compareLight(page, before, after) {
+  return page.evaluate(
+    async ({ before, after }) => {
+      const load = async (base64) => {
+        const image = new Image()
+        image.src = `data:image/png;base64,${base64}`
+        await image.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = image.naturalWidth
+        canvas.height = image.naturalHeight
+        const context = canvas.getContext('2d', { willReadFrequently: true })
+        context.drawImage(image, 0, 0)
+        return context.getImageData(0, 0, canvas.width, canvas.height)
+      }
+      const a = await load(before.base64)
+      const b = await load(after.base64)
+      if (a.width !== b.width || a.height !== b.height) return { fresh: 0, lost: 0, sameSize: false }
+      const scale = a.width / before.clip.width
+      const cell = Math.round(8 * scale)
+      const columns = Math.ceil(a.width / cell)
+      const rows = Math.ceil(a.height / cell)
+      const occupied = (image) => {
+        const grid = new Uint8Array(columns * rows)
+        for (let y = 0; y < image.height; y++) {
+          for (let x = 0; x < image.width; x++) {
+            if (image.data[(y * image.width + x) * 4 + 1] >= 40) grid[Math.floor(y / cell) * columns + Math.floor(x / cell)] = 1
+          }
+        }
+        return grid
+      }
+      // 另一帧里，这个像素所在的小格和它周围一圈都是空的，才算「新亮起来」。
+      const count = (image, grid) => {
+        let total = 0
+        for (let y = 0; y < image.height; y++) {
+          for (let x = 0; x < image.width; x++) {
+            if (image.data[(y * image.width + x) * 4 + 1] < 70) continue
+            const cx = Math.floor(x / cell)
+            const cy = Math.floor(y / cell)
+            let near = false
+            for (let dy = -1; dy <= 1 && !near; dy++) {
+              for (let dx = -1; dx <= 1 && !near; dx++) {
+                const nx = cx + dx
+                const ny = cy + dy
+                near = nx >= 0 && ny >= 0 && nx < columns && ny < rows && grid[ny * columns + nx] === 1
+              }
+            }
+            if (!near) total++
+          }
+        }
+        return Math.round(total / scale ** 2)
+      }
+      return { fresh: count(b, occupied(a)), lost: count(a, occupied(b)), sameSize: true }
+    },
+    { before, after },
+  )
+}
+
+/** 一段时间里页面重绘了多少次（页面打开前要先装好计数，见 checkStoryAnimated）。 */
+async function countFrames(page, duration) {
+  const before = await page.evaluate(() => window.__frames)
+  await page.waitForTimeout(duration)
+  return (await page.evaluate(() => window.__frames)) - before
+}
+
+/**
+ * 用停住的模拟时钟打开页面：动画只在脚本推进时间时才前进，
+ * 所以同样的步骤每次得到的画面完全一样。用来比较两帧画面，以及拍不随运行变化的截图。
+ */
+async function openPaused(browser, viewport, url) {
+  const context = await browser.newContext({ ...viewport.context, reducedMotion: 'no-preference' })
+  const page = await context.newPage()
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.goto(url, { waitUntil: 'networkidle' })
+  await storyReady(page)
+  await page.evaluate(() => document.fonts.ready)
+  await page.clock.runFor(8)
+  return { context, page }
+}
+
+/** 配合 openPaused：滚到第几段，把模拟时间推进 4 秒，让画面演完这一段。 */
+async function holdBeat(page, beat) {
+  await scrollToBeat(page, beat)
+  // 滚动事件和布局测量走的是真实时间，稍等它们送达。
+  await page.waitForTimeout(300)
+  await page.clock.runFor(4000)
+  // 画布淡入、页眉变色是样式过渡，同样走真实时间。
+  await page.waitForTimeout(1600)
+}
+
 // ---------- 各项核对 ----------
 
 async function checkBasics(page, group) {
@@ -344,7 +652,7 @@ async function checkBasics(page, group) {
     title: document.title,
     description: document.querySelector('meta[name="description"]')?.content ?? '',
     h1: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(),
-    lead: document.querySelector('.hero__lead').textContent.trim(),
+    lead: document.querySelector('.story__lead').textContent.trim(),
     bodyFont: parseFloat(getComputedStyle(document.body).fontSize),
     lineHeight: parseFloat(getComputedStyle(document.body).lineHeight) / parseFloat(getComputedStyle(document.body).fontSize),
     container: Math.round(document.querySelector('.container').getBoundingClientRect().width),
@@ -354,9 +662,22 @@ async function checkBasics(page, group) {
     sectionOrder: [...document.querySelectorAll('main > section[id]')].map((element) => element.id),
     brand: document.querySelector('[data-site-header] .logo__text')?.textContent.trim() ?? '',
     slogan: {
-      text: document.querySelector('.hero__slogan')?.textContent.trim() ?? '',
-      lang: document.querySelector('.hero__slogan')?.getAttribute('lang') ?? '',
+      text: document.querySelector('.story__slogan')?.textContent.trim() ?? '',
+      lang: document.querySelector('.story__slogan')?.getAttribute('lang') ?? '',
     },
+    h1Count: document.querySelectorAll('h1').length,
+    heroButtons: [...document.querySelectorAll('.story__actions a')].map((link) => [link.textContent.trim(), link.getAttribute('href')]),
+    visual: {
+      role: document.querySelector('.story__stage')?.getAttribute('role') ?? '',
+      label: document.querySelector('.story__stage')?.getAttribute('aria-label') ?? '',
+    },
+    story: [...document.querySelectorAll('[data-story-beat]')].map((beat) => {
+      // 小标题前面的 01、02、03 是装饰，不算在文案里。
+      const eyebrow = beat.querySelector('.story__eyebrow').cloneNode(true)
+      eyebrow.querySelector('.story__no')?.remove()
+      return [eyebrow.textContent.trim(), beat.querySelector('h2').textContent.trim(), beat.querySelector('.story__body').textContent.trim()]
+    }),
+    demoNote: document.querySelector('[data-demo-note]')?.textContent.trim() ?? '',
     scenarios: [...document.querySelectorAll('.scenario')].map((item) => [
       item.querySelector('.scenario__name').textContent.trim(),
       item.querySelector('.scenario__examples > span:last-child').textContent.trim(),
@@ -386,9 +707,13 @@ async function checkBasics(page, group) {
   check(group, '页面描述已设置，说明 Damox 做什么、面向各行各业', info.description.includes(SPEC.brand) && info.description.includes('行业小模型') && info.description.includes('各行各业'), info.description)
   check(group, `页眉品牌名为「${SPEC.brand}」`, info.brand === SPEC.brand, info.brand)
   check(group, `首屏显示口号「${SPEC.slogan}」，并标为英文`, info.slogan.text === SPEC.slogan && info.slogan.lang === 'en', show(info.slogan))
-  check(group, '首屏标题与正文同预期一致，正文写明面向各行各业', info.h1 === SPEC.heroTitle && info.lead === SPEC.heroLead && info.lead.includes('各行各业'), `${info.h1} / ${info.lead}`)
+  check(group, '首屏标题与正文同预期一致，正文写明面向各行各业；全页只有这一个一级标题', info.h1 === SPEC.heroTitle && info.lead === SPEC.heroLead && info.lead.includes('各行各业') && info.h1Count === 1, `${info.h1} / ${info.lead} / h1×${info.h1Count}`)
+  check(group, '首屏两个按钮：「体验材料核对」和「查看共建方案」', same(info.heroButtons, SPEC.heroButtons), show(info.heroButtons))
+  check(group, '首屏的画面带有给读屏软件的文字说明', info.visual.role === 'img' && info.visual.label === SPEC.heroVisual, show(info.visual))
+  check(group, '首屏下面的三段（名字的由来、行业小模型、本地协作）：小标题、标题、正文与预期逐字一致', same(info.story, SPEC.story), show(info.story))
+  check(group, '第一段写明名字出自达摩克利斯之剑；讲到还没做出来的本地协作时保留「规划」二字', info.story.length === 3 && info.story[0][1].includes('达摩克利斯') && info.story[0][2].startsWith(SPEC.brand) && info.story[2][2].startsWith('规划'), show(info.story.map((beat) => beat[2].slice(0, 12))))
   check(group, '六个区块按「演示、适用场景、共建服务、研究、团队、合作」排列，标题同预期一致', same(info.sectionOrder, SPEC.sectionIds) && same(info.sectionTitles, SPEC.sectionTitles), show({ order: info.sectionOrder, titles: info.sectionTitles }))
-  check(group, '产品区说明与预期一致', info.demoLead === SPEC.demoLead, info.demoLead)
+  check(group, '产品区说明与预期一致；演示下方写明用的是虚构材料、在浏览器内运行、不上传文件', info.demoLead === SPEC.demoLead && info.demoNote === SPEC.demoNote, `${info.demoLead} / ${info.demoNote}`)
   check(group, '适用场景：六个行业及例子与预期逐字一致', same(info.scenarios, SPEC.scenarios), show(info.scenarios))
   check(group, '适用场景写明是举例，不代表已有客户或已上线的产品；没有任何数字', info.scenariosNote.includes('举例') && info.scenariosNote.includes('不代表已有客户') && !/\d/.test(info.scenarios.flat().join('') + info.scenariosNote), info.scenariosNote)
   check(group, '共建服务：三项服务的名称、说明、交付物与预期逐字一致', same(info.services, SPEC.services), show(info.services))
@@ -474,11 +799,12 @@ async function checkNavigation(page, group, mode) {
     check(group, '页眉上的「洽谈试点」到达合作区', anchorOk(await anchorOffset(page, 'contact'), 'contact'), show(await anchorOffset(page, 'contact')))
   }
 
-  await page.click('.hero__actions a[href="#demo"]')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.click('.story__actions a[href="#demo"]')
   await settle(page)
   check(group, '首屏主按钮「体验材料核对」到达产品演示', anchorOk(await anchorOffset(page, 'demo'), 'demo'), show(await anchorOffset(page, 'demo')))
   await page.evaluate(() => window.scrollTo(0, 0))
-  await page.click('.hero__actions a[href="#services"]')
+  await page.click('.story__actions a[href="#services"]')
   await settle(page)
   check(group, '首屏次按钮「查看共建方案」到达共建服务', anchorOk(await anchorOffset(page, 'services'), 'services'), show(await anchorOffset(page, 'services')))
 
@@ -490,25 +816,11 @@ async function checkNavigation(page, group, mode) {
   const footerLinks = await page.$$eval('footer nav a', (links) => links.map((link) => link.getAttribute('href')))
   check(group, '页脚导航包含六个区块', same(footerLinks, SPEC.sectionIds.map((id) => `#${id}`)), show(footerLinks))
 
-  const hero = await page.evaluate(() => {
-    const preview = document.querySelector('.preview')
-    const text = document.querySelector('.hero__text').getBoundingClientRect()
-    return {
-      previewCount: document.querySelectorAll('.preview').length,
-      sideBySide: preview ? preview.getBoundingClientRect().left >= text.right : false,
-      previewText: preview ? preview.textContent : '',
-      nextSection: document.querySelector('.hero').nextElementSibling?.id,
-      demoCount: document.querySelectorAll('.demo').length,
-    }
-  })
-  if (mode === 'desktop') {
-    check(group, '桌面首屏两栏，右侧是演示初始状态的预览', hero.previewCount === 1 && hero.sideBySide && hero.previewText.includes(SPEC.issueA) && hero.previewText.includes('80,000 元'), show(hero))
-    await page.click('.preview')
-    await settle(page)
-    check(group, '点击预览进入完整演示', anchorOk(await anchorOffset(page, 'demo'), 'demo'), show(await anchorOffset(page, 'demo')))
-  } else {
-    check(group, '手机首屏不渲染预览，完整演示紧接首屏且只有一份', hero.previewCount === 0 && hero.nextSection === 'demo' && hero.demoCount === 1, show(hero))
-  }
+  const order = await page.evaluate(() => ({
+    afterStory: document.querySelector('[data-story]').nextElementSibling?.id,
+    demoCount: document.querySelectorAll('.demo').length,
+  }))
+  check(group, '首屏那几段之后紧接完整演示，全页只有一份演示', order.afterStory === 'demo' && order.demoCount === 1, show(order))
 }
 
 async function checkDemo(page, group, mode) {
@@ -709,7 +1021,7 @@ async function checkKeyboard(page, group, mode) {
   const rings = []
   const note = async (name) => rings.push({ name, ...(await focusRing(page)) })
 
-  await tabUntil(page, '.hero__actions a[href="#demo"]')
+  await tabUntil(page, '.story__actions a[href="#demo"]')
   await note('首屏主按钮')
   await page.keyboard.press('Enter')
   await settle(page)
@@ -784,26 +1096,15 @@ async function checkKeyboard(page, group, mode) {
     await settle(page)
     const after = await page.evaluate(() => ({ hash: location.hash, expanded: document.querySelector('.menu-toggle').getAttribute('aria-expanded') }))
     check(group, '键盘：回车展开菜单，Tab 直接进入第一个导航项，回车跳转并收起', first.link && first.text === '产品演示' && after.hash === '#demo' && after.expanded === 'false', show({ first, after }))
-  } else {
-    await page.goto(page.url().split('#')[0], { waitUntil: 'networkidle' })
-    await tabUntil(page, '.preview__enter')
-    const ring = await focusRing(page)
-    const link = await page.evaluate(() => {
-      const active = document.activeElement
-      const card = active.closest('.preview').getBoundingClientRect()
-      const area = getComputedStyle(active, '::after')
-      return {
-        text: active.textContent.trim(),
-        name: active.getAttribute('aria-label') ?? active.textContent.trim(),
-        // 链接的点击范围（::after）应当与整张卡片一样大。
-        coversCard: Math.abs(parseFloat(area.width) - card.width) < 1 && Math.abs(parseFloat(area.height) - card.height) < 1,
-      }
-    })
-    await page.keyboard.press('Enter')
-    await settle(page)
-    const hash = await page.evaluate(() => location.hash)
-    check(group, '键盘：首屏预览卡片的链接名称就是可见的「进入完整演示」，有焦点线，回车进入演示', ring.visible && link.text === '进入完整演示' && link.name === link.text && link.coversCard && hash === '#demo', show({ ring, link, hash }))
   }
+
+  await page.goto(page.url().split('#')[0], { waitUntil: 'networkidle' })
+  await tabUntil(page, '.story__actions a[href="#services"]')
+  const ring = await focusRing(page)
+  await page.keyboard.press('Enter')
+  await settle(page)
+  const offset = await anchorOffset(page, 'services')
+  check(group, '键盘：首屏次按钮「查看共建方案」有焦点线，回车到达共建服务', ring.visible && anchorOk(offset, 'services'), show({ ring, offset }))
 }
 
 async function checkContactSummaryMode(page, group) {
@@ -954,6 +1255,375 @@ async function checkAccessibility(page, group, mode) {
   await page.click('.demo__reset')
 }
 
+/**
+ * 系统开启「减少动态效果」时的首屏：一张静止的画面，四段文字直接可见。
+ * 主流程用的页面都是这个模式，所以直接在主流程的页面上核对（页面要停在顶部）。
+ * gpu 为 false 表示这台机器拿不到硬件 WebGL，页面本来就只会显示线稿。
+ */
+async function checkStoryStatic(page, group, gpu) {
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const visual = await storyReady(page)
+  const state = await readStory(page)
+  const extras = await page.evaluate(() => {
+    const reveals = [...document.querySelectorAll('[data-reveal]')]
+    return {
+      revealOn: document.documentElement.classList.contains('reveal-on'),
+      reveals: reveals.length,
+      hidden: reveals.filter((element) => getComputedStyle(element).opacity !== '1').length,
+      cursorLayer: document.querySelectorAll('[data-cursor-layer]').length,
+    }
+  })
+  check(group, '系统开启「减少动态效果」时：首屏是一张静止的画面，不随滚动变化', visual === (gpu ? 'webgl' : 'fallback') && state.animated === 'false' && state.stage === 'absolute', show({ visual, animated: state.animated, stage: state.stage }))
+  check(group, '此时四段文字都直接可见，后三段收成普通段落（整段不到三屏）', state.opacity.length === 4 && state.opacity.every((value) => value === 1) && state.screens < 3, show({ opacity: state.opacity, screens: state.screens }))
+  check(group, '此时各区块不做入场动效，也不启用自定义光标', !extras.revealOn && extras.reveals >= 10 && extras.hidden === 0 && extras.cursorLayer === 0, show(extras))
+
+  const light = await measureLight(page, await captureStage(page), state.header.bottom * 0.75)
+  if (visual === 'webgl') {
+    check(
+      group,
+      '静止的画面里是一把剑：左右居中，停在首屏文字上方；悬线不从页眉的导航文字中间穿过',
+      light.height >= 150 && light.width <= state.width * 0.3 && Math.abs(light.center - state.width / 2) <= state.width * 0.06 && light.bottom <= state.tops[0] && light.aboveGuard <= 6,
+      show({ light, headerBottom: state.header.bottom, textTop: state.tops[0] }),
+    )
+  } else {
+    const sword = state.fallback
+    check(group, '这台机器没有硬件 WebGL：首屏显示线稿，停在首屏文字上方', sword !== null && sword.bottom <= state.tops[0] && light.strong >= 200, show({ sword, light, textTop: state.tops[0] }))
+  }
+}
+
+/**
+ * 首屏的滚动叙事（系统没有开启「减少动态效果」，并且有硬件 WebGL）：
+ * 画面固定在视口里，滚到哪一段就演到哪一步。顺带核对入场动效、自定义光标，以及画面滚出屏幕后停止重绘。
+ */
+async function checkStoryAnimated(browser, url, group, mode, viewport) {
+  const label = viewport.label
+  const context = await browser.newContext({ ...viewport.context, reducedMotion: 'no-preference' })
+  // 给页面的重绘计数，用来确认画面滚出屏幕后停止重绘。
+  await context.addInitScript(() => {
+    window.__frames = 0
+    const request = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (callback) =>
+      request((time) => {
+        window.__frames += 1
+        callback(time)
+      })
+  })
+  const page = await context.newPage()
+  const errors = watchErrors(page)
+  await page.goto(url, { waitUntil: 'networkidle' })
+  const visual = await storyReady(page)
+
+  // 刚打开，还没有滚动，也没有动过鼠标。
+  const opened = await readStory(page)
+  const openedExtras = await page.evaluate(() => {
+    const reveals = [...document.querySelectorAll('[data-reveal]')]
+    const below = reveals.filter((element) => element.getBoundingClientRect().top > window.innerHeight)
+    return {
+      revealOn: document.documentElement.classList.contains('reveal-on'),
+      below: below.length,
+      belowHidden: below.filter((element) => getComputedStyle(element).opacity === '0').length,
+      cursorLayer: document.querySelectorAll('[data-cursor-layer]').length,
+      cursorOn: document.documentElement.classList.contains('cursor-on'),
+      nativeCursor: getComputedStyle(document.body).cursor,
+    }
+  })
+  check(group, `${label}：首屏是三维画面，固定在视口里；首屏加三段叙事一共四屏`, visual === 'webgl' && opened.animated === 'true' && opened.stage === 'sticky' && Math.abs(opened.screens - 4) < 0.1, show({ visual, animated: opened.animated, stage: opened.stage, screens: opened.screens }))
+
+  // 等开场（剑从暗处显出来）演完。
+  await page.waitForTimeout(2800)
+  const at0 = await readStory(page)
+  const guard = at0.header.bottom * 0.75
+  const light0 = await measureLight(page, await captureStage(page), guard)
+  check(
+    group,
+    `${label}：首屏画面是一把剑：左右居中，停在首屏文字上方；悬线不从页眉的导航文字中间穿过`,
+    light0.height >= 150 && light0.width <= at0.width * 0.3 && Math.abs(light0.center - at0.width / 2) <= at0.width * 0.06 && light0.bottom <= at0.tops[0] && light0.aboveGuard <= 6,
+    show({ light: light0, headerBottom: at0.header.bottom, textTop: at0.tops[0] }),
+  )
+  check(group, `${label}：停在首屏时只显示首屏的文字，页眉是透明的`, at0.beat === 0 && same(at0.opacity, [1, 0, 0, 0]) && at0.header.solid === 'false' && at0.header.alpha === 0, show({ beat: at0.beat, opacity: at0.opacity, header: at0.header }))
+  const framesOn = await countFrames(page, 600)
+
+  await scrollToBeat(page, 1)
+  await page.waitForTimeout(1800)
+  const at1 = await readStory(page)
+  const light1 = await measureLight(page, await captureStage(page), guard)
+  check(
+    group,
+    `${label}：滚到第 1 段「${SPEC.story[0][1]}」：文字换成这一段，剑垂得更长，仍在文字上方`,
+    at1.beat === 1 && same(at1.opacity, [0, 1, 0, 0]) && light1.bottom >= light0.bottom + 40 && light1.bottom <= at1.tops[1] && light1.width <= at1.width * 0.3 && light1.aboveGuard <= 6,
+    show({ beat: at1.beat, opacity: at1.opacity, before: light0.bottom, light: light1, textTop: at1.tops[1] }),
+  )
+
+  await scrollToBeat(page, 2)
+  await page.waitForTimeout(1800)
+  const at2 = await readStory(page)
+  const light2 = await measureLight(page, await captureStage(page))
+  check(
+    group,
+    `${label}：滚到第 2 段「${SPEC.story[1][1]}」：剑散开，重新聚成六个分开的小模型，铺在文字上方`,
+    at2.beat === 2 && same(at2.opacity, [0, 0, 1, 0]) && light2.blobs === 6 && light2.width >= at2.width * 0.45 && light2.right <= at2.width && light2.top >= at2.header.bottom && light2.bottom <= at2.tops[2] && Math.abs(light2.center - at2.width / 2) <= at2.width * 0.08,
+    show({ beat: at2.beat, opacity: at2.opacity, light: light2, headerBottom: at2.header.bottom, textTop: at2.tops[2] }),
+  )
+
+  await scrollToBeat(page, 3)
+  await page.waitForTimeout(1800)
+  const at3 = await readStory(page)
+  // 连线是否画出来：取同一时刻的两帧（第 2 段和第 3 段各一帧）相比。模拟时钟保证两帧的时刻相同。
+  const frames = {}
+  for (const beat of [2, 3]) {
+    const paused = await openPaused(browser, viewport, url)
+    await holdBeat(paused.page, beat)
+    frames[beat] = await captureStage(paused.page)
+    await paused.context.close()
+  }
+  const links = await compareLight(page, frames[2], frames[3])
+  check(
+    group,
+    `${label}：滚到第 3 段「${SPEC.story[2][1]}」：小模型原地不动，彼此之间画出连线`,
+    at3.beat === 3 && same(at3.opacity, [0, 0, 0, 1]) && at3.header.solid === 'false' && links.sameSize && links.fresh >= (mode === 'desktop' ? 400 : 150) && links.lost <= links.fresh / 10,
+    show({ beat: at3.beat, opacity: at3.opacity, links }),
+  )
+
+  await scrollToBeat(page, 0)
+  await page.waitForTimeout(2000)
+  const back = await readStory(page)
+  const lightBack = await measureLight(page, await captureStage(page))
+  check(group, `${label}：往回滚到首屏，小模型重新聚成那把剑`, back.beat === 0 && same(back.opacity, [1, 0, 0, 0]) && lightBack.height >= 150 && lightBack.width <= back.width * 0.3 && lightBack.bottom <= back.tops[0], show({ beat: back.beat, opacity: back.opacity, light: lightBack }))
+
+  const overflow = await readOverflow(page)
+  const problems = await findTextProblems(page)
+  check(group, `${label}：有动画时页面同样没有横向溢出，文字没有被裁切`, overflow.page <= 0 && problems.length === 0, show({ overflow: overflow.page, problems: problems.slice(0, 4) }))
+
+  // 这几段完全滚出视口之后（演示区的顶端越过了视口顶端）。
+  await page.evaluate(() => window.scrollTo({ top: document.getElementById('demo').getBoundingClientRect().top + window.scrollY + 60, behavior: 'instant' }))
+  await page.waitForTimeout(800)
+  const atDemo = await readStory(page)
+  check(group, `${label}：滚过这几段、进入产品演示后，页眉加上半透明的底`, atDemo.header.solid === 'true' && atDemo.header.alpha >= 0.5, show(atDemo.header))
+
+  await page.evaluate(() => document.getElementById('contact').scrollIntoView({ behavior: 'instant', block: 'start' }))
+  await page.waitForTimeout(800)
+  const framesOff = await countFrames(page, 600)
+  check(group, `${label}：画面在屏幕上时持续重绘，滚出屏幕后停止重绘`, framesOn >= 12 && framesOff <= 2, show({ framesOn, framesOff }))
+
+  // 入场动效：从上到下把页面滚一遍。
+  const sweep = await page.evaluate(async () => {
+    const pause = (duration) => new Promise((resolve) => setTimeout(resolve, duration))
+    const step = Math.round(window.innerHeight * 0.6)
+    for (let top = 0; top < document.documentElement.scrollHeight; top += step) {
+      window.scrollTo({ top, behavior: 'instant' })
+      await pause(120)
+    }
+    await pause(1400)
+    const reveals = [...document.querySelectorAll('[data-reveal]')]
+    return {
+      total: reveals.length,
+      shown: reveals.filter((element) => element.classList.contains('is-visible') && getComputedStyle(element).opacity === '1').length,
+    }
+  })
+  check(
+    group,
+    `${label}：各区块滚进视口时淡入：刚打开时下方的区块是隐藏的，滚到之后全部显示出来`,
+    openedExtras.revealOn && openedExtras.below >= 10 && openedExtras.belowHidden === openedExtras.below && sweep.total >= 10 && sweep.shown === sweep.total,
+    show({ opened: openedExtras, sweep }),
+  )
+
+  if (mode === 'desktop') {
+    const readCursor = () =>
+      page.evaluate(() => {
+        const root = document.documentElement
+        const middle = (element) => {
+          const box = element.getBoundingClientRect()
+          return [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)]
+        }
+        const ring = document.querySelector('.cursor__ring span')
+        return {
+          on: root.classList.contains('cursor-on'),
+          kind: root.dataset.cursor,
+          native: getComputedStyle(document.body).cursor,
+          dot: middle(document.querySelector('.cursor__dot span')),
+          ring: middle(ring),
+          ringSize: Math.round(ring.getBoundingClientRect().width),
+          opacity: getComputedStyle(document.querySelector('[data-cursor-layer]')).opacity,
+          fieldCursor: getComputedStyle(document.querySelector('#contact textarea')).cursor,
+        }
+      })
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await page.waitForTimeout(300)
+    await page.mouse.move(300, 300)
+    await page.mouse.move(360, 340, { steps: 4 })
+    await page.waitForTimeout(900)
+    const idle = await readCursor()
+    check(
+      group,
+      `${label}：鼠标没动之前保留系统光标；动了之后换成自定义光标，圆点跟手，圆环随后跟上`,
+      openedExtras.cursorLayer === 1 && !openedExtras.cursorOn && openedExtras.nativeCursor !== 'none' && idle.on && idle.kind === 'idle' && idle.native === 'none' && same(idle.dot, [360, 340]) && Math.abs(idle.ring[0] - 360) <= 2 && Math.abs(idle.ring[1] - 340) <= 2 && idle.ringSize === 36 && idle.opacity === '1',
+      show({ opened: openedExtras, idle }),
+    )
+    await page.hover('.story__actions .btn--primary')
+    await page.waitForTimeout(800)
+    const onButton = await readCursor()
+    check(group, `${label}：移到按钮上，圆环放大`, onButton.kind === 'action' && onButton.ringSize >= 48, show(onButton))
+    await page.evaluate(() => document.querySelector('#contact textarea').scrollIntoView({ behavior: 'instant', block: 'center' }))
+    await page.hover('#contact textarea')
+    await page.waitForTimeout(700)
+    const inField = await readCursor()
+    check(group, `${label}：移进输入框，自定义光标收起，交还系统的文字光标`, inField.kind === 'text' && inField.opacity === '0' && inField.fieldCursor !== 'none', show(inField))
+
+    // 页面开着的时候，在系统里打开、再关掉「减少动态效果」。
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForTimeout(1500)
+    const calmed = await readStory(page)
+    const calmedLight = await measureLight(page, await captureStage(page))
+    const calmedFrames = await countFrames(page, 600)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.waitForTimeout(2800)
+    const resumed = await readStory(page)
+    const resumedLight = await measureLight(page, await captureStage(page))
+    const resumedFrames = await countFrames(page, 600)
+    check(
+      group,
+      `${label}：页面开着时打开「减少动态效果」，画面当场停成静止的一帧；关掉后恢复动画`,
+      calmed.visual === 'webgl' && calmed.animated === 'false' && calmedLight.height >= 150 && calmedFrames <= 2 && resumed.visual === 'webgl' && resumed.animated === 'true' && resumedLight.height >= 150 && resumedFrames >= 12,
+      show({ calmed: { visual: calmed.visual, animated: calmed.animated, height: calmedLight.height, frames: calmedFrames }, resumed: { visual: resumed.visual, animated: resumed.animated, height: resumedLight.height, frames: resumedFrames } }),
+    )
+
+    // 改变窗口大小：画面要重新量一遍位置。
+    await page.setViewportSize({ width: 1024, height: 700 })
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await page.waitForTimeout(2000)
+    const small = await readStory(page)
+    // 这个宽度下，导航里正好有字落在画面正中。
+    const smallLight = await measureLight(page, await captureStage(page), small.header.bottom * 0.75)
+    check(
+      group,
+      `${label}：把窗口缩到 1024×700，剑跟着重新排到文字上方，仍然居中，悬线不碰导航文字`,
+      smallLight.height >= 120 && Math.abs(smallLight.center - small.width / 2) <= small.width * 0.06 && smallLight.bottom <= small.tops[0] && smallLight.aboveGuard <= 6,
+      show({ light: smallLight, headerBottom: small.header.bottom, textTop: small.tops[0], width: small.width }),
+    )
+  } else {
+    check(group, `${label}：触屏上不启用自定义光标`, openedExtras.cursorLayer === 0 && !openedExtras.cursorOn, show(openedExtras))
+  }
+
+  check(group, `${label}：整个过程控制台没有报错`, errors.length === 0, errors.join('；'))
+  await context.close()
+}
+
+/**
+ * 首屏画面的两种降级：浏览器拿不到 WebGL；三维场景的脚本没有加载成功。
+ * 两种情况都应换成一张线稿，页面其余部分照常可用。
+ */
+async function checkStoryFallback(browser, url, group, mode, viewport) {
+  const label = viewport.label
+  const open = async (prepare) => {
+    const context = await browser.newContext({ ...viewport.context, reducedMotion: 'no-preference' })
+    const page = await context.newPage()
+    const consoleErrors = []
+    const pageErrors = []
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text())
+    })
+    page.on('pageerror', (error) => pageErrors.push(String(error)))
+    await prepare(context, page)
+    await page.goto(url, { waitUntil: 'networkidle' })
+    const visual = await storyReady(page)
+    return { context, page, consoleErrors, pageErrors, visual }
+  }
+
+  // 一、浏览器拿不到 WebGL。
+  const plain = await open((context) =>
+    context.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        return /webgl/.test(String(type)) ? null : original.call(this, type, ...rest)
+      }
+    }),
+  )
+  const state = await readStory(plain.page)
+  const sword = state.fallback
+  const light = await measureLight(plain.page, await captureStage(plain.page), state.header.bottom * 0.75)
+  check(
+    group,
+    `${label}：浏览器拿不到 WebGL 时，首屏换成一张线稿：左右居中，停在首屏文字上方，悬线不从导航文字中间穿过`,
+    plain.visual === 'fallback' && sword !== null && sword.top <= 1 && sword.bottom - sword.top >= 200 && sword.bottom <= state.tops[0] && Math.abs(sword.center - state.width / 2) <= 2 && light.strong >= 200 && light.aboveGuard <= 6,
+    show({ visual: plain.visual, sword, textTop: state.tops[0], strong: light.strong, aboveGuard: light.aboveGuard }),
+  )
+  check(group, `${label}：此时不做滚动动画：四段文字直接可见，后三段是普通段落`, state.animated === 'false' && state.stage === 'absolute' && state.opacity.every((value) => value === 1) && state.screens < 3, show({ animated: state.animated, stage: state.stage, opacity: state.opacity, screens: state.screens }))
+  const overflow = await readOverflow(plain.page)
+  const problems = await findTextProblems(plain.page)
+  check(
+    group,
+    `${label}：线稿模式下没有横向溢出和文字裁切，控制台没有报错`,
+    overflow.page <= 0 && problems.length === 0 && plain.consoleErrors.length === 0 && plain.pageErrors.length === 0,
+    show({ overflow: overflow.page, problems: problems.slice(0, 4), errors: [...plain.consoleErrors, ...plain.pageErrors] }),
+  )
+  await plain.context.close()
+
+  // 二、三维场景的脚本没有加载成功（网络中断、被拦截）。浏览器会报一条「加载失败」，这是预期之内的；页面自己不应该出错。
+  if (mode !== 'desktop') return
+  let blocked = 0
+  const offline = await open((_context, page) =>
+    page.route(/\/SwordScene[^/]*\.js(?:\?.*)?$/, (route) => {
+      blocked += 1
+      return route.abort()
+    }),
+  )
+  const offlineState = await readStory(offline.page)
+  await offline.page.click('.story__actions a[href="#demo"]')
+  await settle(offline.page)
+  const reached = anchorOk(await anchorOffset(offline.page, 'demo'), 'demo')
+  await offline.page.click('[data-issue="B"]')
+  const demo = await readDemo(offline.page)
+  check(
+    group,
+    `${label}：三维场景的脚本加载失败时，同样换成线稿；首屏按钮和演示照常可用，页面自己没有出错`,
+    blocked >= 1 && offline.visual === 'fallback' && offlineState.fallback !== null && offlineState.animated === 'false' && reached && demo.issue === 'B' && offline.pageErrors.length === 0,
+    show({ blocked, visual: offline.visual, animated: offlineState.animated, reached, issue: demo.issue, pageErrors: offline.pageErrors }),
+  )
+  await offline.context.close()
+}
+
+/**
+ * 视口很矮（横着拿的手机、压得很扁的窗口）：一屏里放不下剑和文字。
+ * 这时不做滚动动画，首屏比一屏高一些，剑排在文字上方，两者不能叠在一起。
+ */
+async function checkStoryShort(browser, url, group) {
+  const cases = [
+    { label: '横着拿的手机 844×390', context: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
+    { label: '压扁的窗口 1280×500', context: { viewport: { width: 1280, height: 500 }, deviceScaleFactor: 1 } },
+  ]
+  for (const { label, context: options } of cases) {
+    const context = await browser.newContext({ ...options, reducedMotion: 'no-preference' })
+    const page = await context.newPage()
+    const errors = watchErrors(page)
+    await page.goto(url, { waitUntil: 'networkidle' })
+    const visual = await storyReady(page)
+    await page.waitForTimeout(2800)
+    const state = await readStory(page)
+    const light = await measureLight(page, await captureStage(page), state.header.bottom * 0.75)
+    const swordBottom = visual === 'webgl' ? light.bottom : (state.fallback?.bottom ?? Infinity)
+    const swordHeight = visual === 'webgl' ? light.height : (state.fallback ? state.fallback.bottom - state.fallback.top : 0)
+    check(
+      group,
+      `${label}：不做滚动动画；首屏的剑排在文字上方，互不遮挡，悬线不碰导航文字`,
+      state.animated === 'false' && state.stage === 'absolute' && swordHeight >= 100 && swordBottom <= state.tops[0] && light.aboveGuard <= 6,
+      show({ visual, animated: state.animated, stage: state.stage, light, textTop: state.tops[0] }),
+    )
+    await page.evaluate(() => window.scrollTo({ top: 260, behavior: 'instant' }))
+    await page.waitForTimeout(500)
+    const scrolled = await readStory(page)
+    const overflow = await readOverflow(page)
+    const problems = await findTextProblems(page)
+    check(
+      group,
+      `${label}：往下滚时文字不淡出，四段都直接可见；没有横向溢出和文字裁切，控制台没有报错`,
+      scrolled.opacity.every((value) => value === 1) && overflow.page <= 0 && problems.length === 0 && errors.length === 0,
+      show({ opacity: scrolled.opacity, overflow: overflow.page, problems: problems.slice(0, 4), errors }),
+    )
+    await context.close()
+  }
+}
+
 async function checkMotion(browser, url, group) {
   const read = async (reducedMotion) => {
     const context = await browser.newContext({ ...VIEWPORTS.desktop.context, reducedMotion })
@@ -983,7 +1653,65 @@ async function checkMotion(browser, url, group) {
   check(group, '系统开启「减少动态效果」时，滚动、过渡和定位闪烁都关闭', reduced.scroll === 'auto' && nearZero(reduced.transition) && nearZero(reduced.animation), show(reduced))
 }
 
-async function takeScreenshots(browser, url) {
+/** 整页截图每一段的高度上限，单位是设备像素。 */
+const FULL_PAGE_TILE = 12000
+
+/**
+ * 整页截图。
+ *
+ * Chrome 单次截图最高 16384 个设备像素，再高的部分不会报错，而是从页面顶端重新画一遍。
+ * 手机宽度下设备像素比是 2，整页超过了这个高度，所以分段截取，再拼成一张。
+ * 一段就够时直接用那一段，不重新编码。
+ */
+async function captureFullPage(page) {
+  const { width, height, ratio } = await page.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    height: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),
+    ratio: window.devicePixelRatio,
+  }))
+  const step = Math.floor(FULL_PAGE_TILE / ratio)
+  const tiles = []
+  // 最高的那一段有多高（设备像素），核对时用来确认没有哪一段超过上限。
+  let tallest = 0
+  for (let y = 0; y < height; y += step) {
+    const clip = { x: 0, y, width, height: Math.min(step, height - y) }
+    tallest = Math.max(tallest, Math.round(clip.height * ratio))
+    tiles.push({ y: Math.round(y * ratio), data: await page.screenshot({ fullPage: true, clip }) })
+  }
+  const expected = { width: Math.round(width * ratio), height: Math.round(height * ratio) }
+  if (tiles.length === 1) return { buffer: tiles[0].data, expected, tiles: 1, tallest }
+
+  // 拼接放在一个空白页里做，不动正在拍的页面。
+  const board = await page.context().newPage()
+  try {
+    const stitched = await board.evaluate(
+      async ({ parts, size }) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = size.width
+        canvas.height = size.height
+        const context = canvas.getContext('2d')
+        for (const part of parts) {
+          const image = new Image()
+          image.src = `data:image/png;base64,${part.data}`
+          await image.decode()
+          context.drawImage(image, 0, part.y)
+        }
+        return canvas.toDataURL('image/png').split(',')[1]
+      },
+      { parts: tiles.map((tile) => ({ y: tile.y, data: tile.data.toString('base64') })), size: expected },
+    )
+    return { buffer: Buffer.from(stitched, 'base64'), expected, tiles: tiles.length, tallest }
+  } finally {
+    await board.close()
+  }
+}
+
+/** PNG 文件头里记的宽和高。 */
+function pngSize(buffer) {
+  return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) }
+}
+
+async function takeScreenshots(browser, url, gpu) {
   mkdirSync(shotsDir, { recursive: true })
   const saved = []
   const shoot = async (page, name, options = {}) => {
@@ -991,16 +1719,30 @@ async function takeScreenshots(browser, url) {
     await page.screenshot({ path: file, ...options })
     saved.push(path.relative(root, file))
   }
+  const shootFullPage = async (page, name, label) => {
+    const file = path.join(shotsDir, name)
+    const { buffer, expected, tiles, tallest } = await captureFullPage(page)
+    writeFileSync(file, buffer)
+    saved.push(path.relative(root, file))
+    const size = pngSize(buffer)
+    check(
+      '截图',
+      `${label}：整页截图是完整的一张，宽高与页面一致（超过浏览器单次截图的上限时分段截取再拼接）`,
+      size.width === expected.width && size.height === expected.height && tallest <= FULL_PAGE_TILE,
+      JSON.stringify({ size, expected, tiles, tallest }),
+    )
+  }
 
   for (const [mode, viewport] of Object.entries(VIEWPORTS)) {
     const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce' })
     const page = await context.newPage()
     await page.goto(url, { waitUntil: 'networkidle' })
+    await storyReady(page)
     await page.evaluate(() => document.fonts.ready)
     const prefix = mode === 'desktop' ? 'desktop-1440' : 'mobile-390'
 
     await shoot(page, `${prefix}-first-screen.png`)
-    await shoot(page, `${prefix}-full.png`, { fullPage: true })
+    await shootFullPage(page, `${prefix}-full.png`, viewport.label)
 
     if (mode === 'mobile') {
       await page.click('.menu-toggle')
@@ -1046,21 +1788,63 @@ async function takeScreenshots(browser, url) {
     }
     await shoot(page, `${prefix}-demo-date-conflict.png`)
     await context.close()
+
+    // 首屏叙事的四个画面：剑垂下来、散开、聚成小模型、连成网络。
+    // 用停住的模拟时钟拍，同一台机器上每次运行得到的图片完全一样。
+    if (gpu) {
+      const paused = await openPaused(browser, viewport, url)
+      const beats = [
+        [1, 'story-1-sword'],
+        [1.55, 'story-2-dissolve'],
+        [2, 'story-3-models'],
+        [3, 'story-4-network'],
+      ]
+      for (const [beat, name] of beats) {
+        await holdBeat(paused.page, beat)
+        await shoot(paused.page, `${prefix}-${name}.png`)
+      }
+      await paused.context.close()
+    }
   }
   return saved
 }
 
 /** 构建产物（页面、脚本、样式、图标）里不应留有旧品牌名或律所措辞。 */
 function checkBundle(group) {
-  const files = [
-    'index.html',
-    'favicon.svg',
-    ...readdirSync(path.join(distDir, 'assets')).map((name) => `assets/${name}`),
-  ]
-  const leftovers = files.flatMap((file) => findRetired(readFileSync(path.join(distDir, file), 'utf8')).map((word) => `${file}：${word}`))
-  check(group, `构建产物的 ${files.length} 个文件里没有旧品牌名或律所措辞`, leftovers.length === 0, leftovers.join('；'))
-  const html = readFileSync(path.join(distDir, 'index.html'), 'utf8')
+  const assets = readdirSync(path.join(distDir, 'assets'))
+  const read = (file) => readFileSync(path.join(distDir, file), 'utf8')
+  const size = (file) => statSync(path.join(distDir, file)).size
+  // 字体是二进制文件，只在文字类的文件里找旧字样。
+  const files = ['index.html', 'favicon.svg', ...assets.filter((name) => TEXT_FILE.test(name)).map((name) => `assets/${name}`)]
+  const leftovers = files.flatMap((file) => findRetired(read(file)).map((word) => `${file}：${word}`))
+  check(group, `构建产物里的 ${files.length} 个页面、脚本、样式和图标文件都没有旧品牌名或律所措辞`, leftovers.length === 0, leftovers.join('；'))
+  const html = read('index.html')
   check(group, '关闭 JavaScript 时也能看到品牌名、口号和页面描述', html.includes(`<h1>${SPEC.title}</h1>`) && html.includes('各行各业'), html.slice(html.indexOf('<noscript>'), html.indexOf('</noscript>')).replace(/\s+/g, ' ').slice(0, 160))
+
+  // 首屏先出文字：三维引擎不在页面一打开就下载的脚本里，而是单独一个文件，用到时才取。
+  const eager = [...html.matchAll(/(?:src|href)="\.\/assets\/([^"]+\.js)"/g)].map((match) => match[1])
+  const lazy = assets.filter((name) => name.endsWith('.js') && !eager.includes(name))
+  const hasEngine = (name) => read(`assets/${name}`).includes('THREE.')
+  const eagerSize = eager.reduce((total, name) => total + size(`assets/${name}`), 0)
+  check(
+    group,
+    `三维引擎单独打包、用到时才下载：页面一打开就下载的脚本共 ${Math.round(eagerSize / 1024)} kB，里面不含引擎`,
+    eager.length >= 1 && !eager.some(hasEngine) && lazy.some(hasEngine) && eagerSize < 400 * 1024,
+    show({ eager, lazy: lazy.map((name) => `${name}（${Math.round(size(`assets/${name}`) / 1024)} kB）`) }),
+  )
+
+  // 英文字体随站点自带，不向第三方字体服务发请求。
+  const fonts = assets.filter((name) => name.endsWith('.woff2'))
+  const styles = assets.filter((name) => name.endsWith('.css')).map((name) => read(`assets/${name}`)).join('\n')
+  const preloaded = html.match(/<link rel="preload" as="font" type="font\/woff2" href="\.\/assets\/([^"]+)" crossorigin/)?.[1]
+  check(
+    group,
+    '英文字体只有一个文件，随站点自带，并在页面头部预先加载；页面和样式里没有第三方字体服务的地址',
+    fonts.length === 1 && preloaded === fonts[0] && styles.includes(fonts[0]) && size(`assets/${fonts[0]}`) < 60 * 1024 && !/fonts\.(?:googleapis|gstatic)\.com|https?:\/\/[^"')\s]+\.woff/.test(html + styles),
+    show({ fonts, preloaded }),
+  )
+  const license = path.join(distDir, FONT_LICENSE)
+  check(group, '字体的许可文件（SIL Open Font License）随站点一起发布', existsSync(license) && /SIL Open Font License/i.test(readFileSync(license, 'utf8')) && /Sora/.test(readFileSync(license, 'utf8')), FONT_LICENSE)
 }
 
 /** 已部署站点的线上检查：能不能直接打开、静态文件的缓存、基本的安全响应头。 */
@@ -1076,13 +1860,29 @@ async function checkDeployment(url, group) {
   const assets = [...html.matchAll(/(?:src|href)="([^"]*assets\/[^"]+)"/g)].map((match) => new URL(match[1], url).href)
   const caches = []
   const leftovers = findRetired(html).map((word) => `index.html：${word}`)
+  // 边取边找：用到时才下载的脚本（三维场景）不写在页面里，要从别的脚本里找出来。
   for (const asset of assets) {
     const assetResponse = await fetch(asset)
     const file = asset.split('/').pop()
     caches.push({ file, status: assetResponse.status, cache: assetResponse.headers.get('cache-control') ?? '' })
-    leftovers.push(...findRetired(await assetResponse.text()).map((word) => `${file}：${word}`))
+    // 字体是二进制文件，不在里面找文字。
+    if (!TEXT_FILE.test(file)) continue
+    const text = await assetResponse.text()
+    leftovers.push(...findRetired(text).map((word) => `${file}：${word}`))
+    for (const match of text.matchAll(/["'`]\.\/([\w.-]+\.js)["'`]/g)) {
+      const linked = new URL(match[1], asset).href
+      if (!assets.includes(linked)) assets.push(linked)
+    }
   }
-  check(group, `带哈希的 ${assets.length} 个脚本和样式文件都能取到，并标记为可长期缓存`, assets.length >= 2 && caches.every((item) => item.status === 200 && item.cache.includes('immutable')), show(caches))
+  const kinds = (pattern) => caches.filter((item) => pattern.test(item.file)).length
+  check(
+    group,
+    `带哈希的 ${assets.length} 个脚本、样式和字体文件（包括用到时才下载的三维场景）都能取到，并标记为可长期缓存`,
+    kinds(/\.js$/) >= 2 && kinds(/\.css$/) >= 1 && kinds(/\.woff2$/) === 1 && caches.every((item) => item.status === 200 && item.cache.includes('immutable')),
+    show(caches),
+  )
+  const license = await fetch(new URL(FONT_LICENSE, url))
+  check(group, '字体的许可文件能取到', license.status === 200 && /SIL Open Font License/i.test(await license.text()), `状态码 ${license.status}`)
 
   check(group, '线上的页面、脚本和样式里没有旧品牌名或律所措辞', leftovers.length === 0, leftovers.join('；'))
   check(group, `线上页面标题为「${SPEC.title}」`, html.includes(`<title>${SPEC.title}</title>`), html.match(/<title>[^<]*<\/title>/)?.[0] ?? '')
@@ -1161,8 +1961,11 @@ async function main() {
  * live 为 true 时核对的是已部署的站点：跳过第二套配置和截图，加上线上响应头的检查。
  */
 async function run({ mainUrl, altUrl, live }) {
-  const browser = await chromium.launch({ channel: 'chrome', headless: true })
-  console.log(`${live ? '已部署的站点' : '生产构建'}：${mainUrl}　浏览器：Chrome ${browser.version()}`)
+  const browser = await chromium.launch({ channel: 'chrome', headless: true, args: GPU_ARGS })
+  const gpu = await hasHardwareWebGL(browser)
+  console.log(`${live ? '已部署的站点' : '生产构建'}：${mainUrl}　浏览器：Chrome ${browser.version()}　硬件 WebGL：${gpu ? '可用' : '不可用'}`)
+  if (!gpu) console.log('  · 这台机器的无头 Chrome 拿不到硬件 WebGL：首屏三维画面的核对和截图会跳过，只核对线稿。')
+  const origin = new URL(mainUrl).origin
 
   try {
     if (live) {
@@ -1177,10 +1980,19 @@ async function run({ mainUrl, altUrl, live }) {
       const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] })
       const page = await context.newPage()
       const errors = watchErrors(page)
+      // 记下页面发往别的网站的请求。字体、脚本都是自带的，应该一个都没有。
+      const external = []
+      page.on('request', (request) => {
+        const target = new URL(request.url())
+        if (target.protocol.startsWith('http') && target.origin !== origin) external.push(request.url())
+      })
       await page.goto(mainUrl, { waitUntil: 'networkidle' })
 
       section(`【${viewport.label}】页面基础`)
       await checkBasics(page, `${viewport.label}·基础`)
+
+      section(`【${viewport.label}】首屏画面（减少动态效果）`)
+      await checkStoryStatic(page, `${viewport.label}·首屏`, gpu)
 
       section(`【${viewport.label}】清单 1：导航与区块入口`)
       await checkNavigation(page, `${viewport.label}·导航`, mode)
@@ -1205,8 +2017,26 @@ async function run({ mainUrl, altUrl, live }) {
       await checkAccessibility(page, `${viewport.label}·无障碍`, mode)
 
       check(`${viewport.label}·基础`, '整个过程控制台没有报错', errors.length === 0, errors.join('；'))
+      check(`${viewport.label}·基础`, '整个过程页面没有向本站以外的任何地址发请求', external.length === 0, external.slice(0, 5).join('；'))
       await context.close()
     }
+
+    section('【两种宽度】首屏的滚动叙事、入场动效与光标')
+    if (gpu) {
+      for (const [mode, viewport] of Object.entries(VIEWPORTS)) {
+        await checkStoryAnimated(browser, mainUrl, '首屏·动画', mode, viewport)
+      }
+    } else {
+      console.log('  · 已跳过（没有硬件 WebGL）')
+    }
+
+    section('【两种宽度】首屏画面的降级')
+    for (const [mode, viewport] of Object.entries(VIEWPORTS)) {
+      await checkStoryFallback(browser, mainUrl, '首屏·降级', mode, viewport)
+    }
+
+    section('【很矮的视口】首屏不叠字')
+    await checkStoryShort(browser, mainUrl, '首屏·矮视口')
 
     section('【两种宽度】清单 3：复制权限受限')
     for (const viewport of Object.values(VIEWPORTS)) {
@@ -1225,7 +2055,7 @@ async function run({ mainUrl, altUrl, live }) {
 
     if (!live) {
       section('【截图】')
-      const saved = await takeScreenshots(browser, mainUrl)
+      const saved = await takeScreenshots(browser, mainUrl, gpu)
       for (const file of saved) console.log(`  已保存 ${file}`)
     }
   } finally {

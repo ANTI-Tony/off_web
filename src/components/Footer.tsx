@@ -3,12 +3,40 @@ import { footer, nav } from '../content/copy.ts'
 import { latinLang } from '../lib/typography.ts'
 import './Footer.css'
 
+/** 页脚上方的透视网格：一块向远处延伸的地面。纯装饰。 */
+function Floor() {
+  // 竖线从远处的一排点散开到近处；横线越近越疏。
+  const columns = Array.from({ length: 15 }, (_, index) => index - 7)
+  const rows = [0, 0.07, 0.17, 0.31, 0.5, 0.74, 1]
+
+  return (
+    <svg
+      className="site-footer__floor"
+      viewBox="0 0 1200 240"
+      preserveAspectRatio="none"
+      fill="none"
+      stroke="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {columns.map((column) => (
+        <path key={column} d={`M${600 + column * 52} 0L${600 + column * 150} 240`} vectorEffect="non-scaling-stroke" />
+      ))}
+      {rows.map((row) => (
+        <path key={row} d={`M0 ${row * 239 + 0.5}H1200`} vectorEffect="non-scaling-stroke" />
+      ))}
+    </svg>
+  )
+}
+
 export function Footer() {
   const { brandName, slogan, tagline, projectStatus, legal } = siteConfig
   const links = [...nav.links, nav.cta]
 
   return (
     <footer className="site-footer">
+      <Floor />
+
       <div className="container site-footer__grid">
         <div className="site-footer__brand">
           <p className="site-footer__name" lang={latinLang(brandName)}>

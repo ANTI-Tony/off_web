@@ -1,65 +1,81 @@
 /*
  * 设计变量。
- * 深青用于按钮与引用高亮，墨蓝用于文字，暖白用于背景。
- * 文字与背景的搭配都按 WCAG AA（正文 4.5:1）核过，见 src/styles/contrast.test.ts。
+ *
+ * 2026-12-05 改版后的视觉：纯黑底，黑、白、灰单色，只有演示里的提示状态用一点琥珀色。
+ * 文字、控件边框与各层背景的搭配都按 WCAG AA 核过，见 src/styles/contrast.test.ts。
  */
-:root {
-  color-scheme: light;
 
-  /* 品牌色 */
-  --c-teal: #104b50;
-  --c-teal-deep: #0b383c;
-  --c-teal-line: #a9cbc6;
-  --c-teal-soft: #cfe4e0;
-  --c-teal-wash: #eef5f3;
+/*
+ * 英文字体 Sora（SIL OFL 1.1，许可全文见 src/assets/fonts/OFL-Sora.txt）。
+ * 只接管半角的字母、数字和标点；中文和全角标点仍由系统中文字体显示。
+ */
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../assets/fonts/sora-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0020-007E;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* 背景：页面底色，以及一层层抬高的面板 */
+  --c-bg: #000000;
+  --c-surface: #0b0b0b;
+  --c-surface-2: #141414;
+  --c-surface-3: #1e1e1e;
+
+  /* 原文里被当前事项引用的片段 */
+  --c-mark: #333333;
+  --c-mark-strong: #4a4a4a;
+
+  /* 线条。装饰性的分隔线用前两个；可操作控件的边框用 control，与各层背景的对比度不低于 3:1。 */
+  --c-line: #232323;
+  --c-line-strong: #353535;
+  --c-control: #6e6e6e;
 
   /* 文字 */
-  --c-ink: #102740;
-  --c-ink-2: #3b4d61;
-  --c-ink-3: #56667a;
-
-  /* 背景与线条 */
-  --c-paper: #fafaf7;
-  --c-paper-2: #f3f3ed;
-  --c-surface: #ffffff;
-  --c-line: #e3e2da;
-  --c-line-strong: #c6c5ba;
-  /* 可操作控件（输入框、选项、次要按钮）的边框：与白底、暖白底的对比度不低于 3:1。 */
-  --c-control: #848b95;
+  --c-white: #ffffff;
+  --c-ink: #f4f4f4;
+  --c-ink-2: #b0b0b0;
+  --c-ink-3: #8a8a8a;
+  /* 白底按钮上的文字 */
+  --c-on-white: #000000;
+  /* 白底按钮悬停时的底色 */
+  --c-white-dim: #d6d6d6;
 
   /* 提示色：待补材料、日期待核对 */
-  --c-amber-ink: #7a4a00;
-  --c-amber-bg: #fbf1dc;
-  --c-amber-line: #e3c98f;
+  --c-amber-ink: #f1c26b;
+  --c-amber-bg: #231a09;
+  --c-amber-line: #5a4517;
 
-  /* 页脚 */
-  --c-footer: #0d2136;
-  --c-footer-ink: #f3f5f6;
-  --c-footer-ink-2: #b6c2cd;
-
-  --c-focus: #104b50;
+  --c-focus: #ffffff;
 
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
     'Noto Sans CJK SC', 'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif;
-  /* 原文摘录和草稿用宋体，读起来像纸面材料。 */
-  --font-serif:
-    'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
+  /* 标题、品牌名、口号和编号：英文部分用 Sora，中文部分仍是系统字体。 */
+  --font-display: 'Sora', var(--font-sans);
 
-  --radius-s: 6px;
-  --radius-m: 10px;
-  --radius-l: 16px;
+  --radius-s: 8px;
+  --radius-m: 12px;
+  /* 卡片 */
+  --radius-card: 16px;
+  --radius-l: 20px;
+  --radius-pill: 999px;
 
-  --shadow-1: 0 1px 2px rgba(16, 39, 64, 0.05), 0 4px 14px rgba(16, 39, 64, 0.05);
-  --shadow-2: 0 2px 4px rgba(16, 39, 64, 0.04), 0 18px 48px rgba(16, 39, 64, 0.1);
+  /* 入场和悬停用的缓动：起步快，收尾慢。 */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   --container: 1160px;
-  --gutter: clamp(20px, 4vw, 40px);
-  --header-h: 60px;
+  --gutter: clamp(20px, 5.5vw, 80px);
+  --header-h: 64px;
 }
 
 @media (min-width: 900px) {
   :root {
-    --header-h: 68px;
+    --header-h: 72px;
   }
 }

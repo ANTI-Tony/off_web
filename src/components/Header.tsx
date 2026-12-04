@@ -17,8 +17,27 @@ export function Header() {
   const headerRef = useRef<HTMLElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
 
+  // 页眉压在首屏画面上时是透明的，滚过首屏那几段之后才加上半透明的底。
+  const [overStory, setOverStory] = useState(() => typeof IntersectionObserver !== 'undefined')
+
   // 屏幕变宽后导航直接横排显示，把展开状态清掉，免得再变窄时菜单自己弹出来。
   if (isWide && open) setOpen(false)
+
+  useEffect(() => {
+    const story = document.querySelector('[data-story]')
+    if (typeof IntersectionObserver === 'undefined') return
+    if (!story) {
+      // 页面上没有首屏那几段（正常不会发生）：页眉直接用实底。
+      const frame = requestAnimationFrame(() => setOverStory(false))
+      return () => cancelAnimationFrame(frame)
+    }
+    // 只看视口最上面的一窄条（大致是页眉的位置）有没有落在首屏那几段里。
+    const observer = new IntersectionObserver(([entry]) => setOverStory(entry?.isIntersecting ?? false), {
+      rootMargin: '0px 0px -92% 0px',
+    })
+    observer.observe(story)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -43,7 +62,7 @@ export function Header() {
   const close = () => setOpen(false)
 
   return (
-    <header className="site-header" ref={headerRef} data-site-header>
+    <header className="site-header" ref={headerRef} data-site-header data-solid={!overStory || open}>
       <div className="container site-header__bar">
         <a
           className="site-header__brand"
@@ -56,7 +75,7 @@ export function Header() {
 
         {/* 手机上的「洽谈试点」和菜单按钮。排在导航前面，展开后按 Tab 能直接进入菜单。 */}
         <div className="site-header__mobile">
-          <a className="btn btn--primary btn--sm" href={`#${nav.cta.id}`} onClick={close}>
+          <a className="btn btn--secondary btn--sm" href={`#${nav.cta.id}`} onClick={close}>
             {nav.cta.label}
           </a>
           <button
@@ -68,7 +87,7 @@ export function Header() {
             onClick={() => setOpen((value) => !value)}
           >
             {open ? <IconClose /> : <IconMenu />}
-            <span>{open ? nav.menuClose : nav.menuOpen}</span>
+            <span className="sr-only">{open ? nav.menuClose : nav.menuOpen}</span>
           </button>
         </div>
 
@@ -87,7 +106,7 @@ export function Header() {
               </li>
             ))}
             <li className="site-nav__cta">
-              <a className="btn btn--primary btn--sm" href={`#${nav.cta.id}`} onClick={close}>
+              <a className="btn btn--secondary btn--sm" href={`#${nav.cta.id}`} onClick={close}>
                 {nav.cta.label}
               </a>
             </li>

@@ -3,26 +3,26 @@
 .mail {
   display: grid;
   gap: 0.75rem;
-  margin-top: 1.75rem;
+  margin-top: 2rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--c-line-strong);
 }
 
 .mail__title {
-  color: var(--c-ink-2);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  color: var(--c-ink-3);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
 }
 
 .mail__address {
   justify-self: start;
   max-width: 100%;
-  color: var(--c-teal);
+  color: var(--c-white);
+  font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.4;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.25em;
   overflow-wrap: anywhere;
 }
 
@@ -37,13 +37,13 @@
 }
 
 .mail__status {
-  color: var(--c-teal);
+  color: var(--c-white);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .mail__note {
-  color: var(--c-ink-2);
+  color: var(--c-ink-3);
   font-size: 0.875rem;
 }
 
@@ -51,18 +51,17 @@
 
 .pilot {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.75rem;
   min-width: 0;
   padding: 1.5rem 1.25rem;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--c-line-strong);
   border-radius: var(--radius-l);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
 }
 
 .pilot__title {
+  color: var(--c-white);
   font-size: 1.25rem;
-  font-weight: 700;
   line-height: 1.4;
 }
 
@@ -75,9 +74,11 @@
   display: block;
   float: left;
   width: 100%;
-  margin-bottom: 0.625rem;
-  font-size: 0.9375rem;
-  font-weight: 700;
+  margin-bottom: 0.75rem;
+  color: var(--c-ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   line-height: 1.5;
 }
 
@@ -87,7 +88,7 @@
 
 .pilot__hint {
   margin: -0.375rem 0 0.75rem;
-  color: var(--c-ink-2);
+  color: var(--c-ink-3);
   font-size: 0.875rem;
   line-height: 1.6;
 }
@@ -116,14 +117,15 @@
   min-height: 44px;
   padding: 0 0.875rem 0 0.75rem;
   border: 1px solid var(--c-control);
-  border-radius: 10px;
-  background: var(--c-surface);
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--c-ink);
   font-size: 0.9375rem;
   line-height: 1.4;
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .choice input {
@@ -131,18 +133,18 @@
   width: 1.125rem;
   height: 1.125rem;
   margin: 0;
-  accent-color: var(--c-teal);
+  accent-color: var(--c-white);
   cursor: pointer;
 }
 
 .choice:has(input:checked) {
-  border-color: var(--c-teal);
-  background: var(--c-teal-wash);
-  font-weight: 600;
+  border-color: var(--c-white);
+  background: var(--c-surface-3);
+  color: var(--c-white);
 }
 
 .choice:has(input:focus-visible) {
-  outline: 3px solid var(--c-focus);
+  outline: 2px solid var(--c-focus);
   outline-offset: 3px;
 }
 
@@ -156,12 +158,13 @@
   min-height: 4.5rem;
   padding: 0.625rem 0.875rem;
   border: 1px solid var(--c-control);
-  border-radius: 10px;
-  background: var(--c-surface);
+  border-radius: var(--radius-m);
+  background: transparent;
   /* 不小于 16px，避免 iOS 聚焦输入框时放大页面。 */
   font-size: 1rem;
   line-height: 1.6;
   resize: vertical;
+  transition: border-color 0.2s ease;
 }
 
 .pilot__input::placeholder {
@@ -170,15 +173,16 @@
 }
 
 .pilot__input:focus-visible {
-  border-color: var(--c-teal);
+  border-color: var(--c-white);
   outline-offset: 1px;
 }
 
 .pilot__summary {
   padding: 0.875rem 1rem;
   border: 1px dashed var(--c-line-strong);
-  border-radius: 10px;
-  background: var(--c-paper);
+  border-radius: var(--radius-m);
+  background: var(--c-surface-2);
+  color: var(--c-ink);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.75;
@@ -202,9 +206,8 @@
 .pilot__status {
   flex: 1 1 12rem;
   min-width: 0;
-  color: var(--c-teal);
+  color: var(--c-white);
   font-size: 0.9375rem;
-  font-weight: 600;
   line-height: 1.6;
 }
 
@@ -217,21 +220,21 @@
 }
 
 .pilot__note {
-  padding-top: 1rem;
+  padding-top: 1.125rem;
   border-top: 1px solid var(--c-line);
-  color: var(--c-ink-2);
+  color: var(--c-ink-3);
   font-size: 0.875rem;
 }
 
 @media (hover: hover) {
   .choice:hover {
-    border-color: var(--c-teal);
+    border-color: var(--c-white);
   }
 }
 
 @media (min-width: 560px) {
   .pilot {
-    padding: 2rem;
+    padding: 2.25rem;
   }
 }
 

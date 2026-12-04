@@ -1,0 +1,80 @@
+/* 自定义光标。说明见 Cursor.tsx。 */
+
+.cursor {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.cursor-on .cursor {
+  opacity: 1;
+}
+
+.cursor__ring,
+.cursor__dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.cursor__ring span,
+.cursor__dot span {
+  display: block;
+  border-radius: 50%;
+  /* 外面一圈很淡的深色描边：移到白色按钮上也看得见。 */
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+.cursor__ring span {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  transition:
+    transform 0.45s var(--ease-out),
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.cursor__dot span {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  background: var(--c-white);
+  transition: transform 0.3s var(--ease-out);
+}
+
+/* 移到可点的东西上：圆环放大，带一点底色。 */
+[data-cursor='action'] .cursor__ring span {
+  border-color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.07);
+  transform: scale(1.45);
+}
+
+.cursor-down .cursor__ring span {
+  transform: scale(0.82);
+}
+
+.cursor-down[data-cursor='action'] .cursor__ring span {
+  transform: scale(1.2);
+}
+
+/* 在输入框里、或鼠标移出窗口：收起，交还给系统光标。 */
+[data-cursor='text'] .cursor,
+[data-cursor='away'] .cursor {
+  opacity: 0;
+}
+
+/* 自己的光标开始工作之后，才隐藏系统光标。 */
+.cursor-on,
+.cursor-on * {
+  cursor: none !important;
+}
+
+.cursor-on textarea,
+.cursor-on select,
+.cursor-on input:not([type='radio']):not([type='checkbox']) {
+  cursor: auto !important;
+}

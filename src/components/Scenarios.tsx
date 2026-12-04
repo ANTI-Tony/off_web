@@ -1,4 +1,5 @@
 import { scenarios } from '../content/copy.ts'
+import { revealOrder } from '../lib/reveal.ts'
 import './Scenarios.css'
 
 /**
@@ -7,9 +8,9 @@ import './Scenarios.css'
  */
 export function Scenarios() {
   return (
-    <section className="section section--tint" id="scenarios" aria-labelledby="scenarios-title">
+    <section className="section" id="scenarios" aria-labelledby="scenarios-title">
       <div className="container">
-        <header className="section__head">
+        <header className="section__head section__head--center" data-reveal>
           <p className="eyebrow">{scenarios.eyebrow}</p>
           <h2 className="section__title" id="scenarios-title">
             {scenarios.title}
@@ -18,8 +19,11 @@ export function Scenarios() {
         </header>
 
         <ul className="scenarios">
-          {scenarios.items.map((item) => (
-            <li className="scenario" key={item.name}>
+          {scenarios.items.map((item, index) => (
+            <li className="scenario" key={item.name} data-reveal style={revealOrder(index % 3)}>
+              <span className="scenario__no" aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </span>
               <h3 className="scenario__name">{item.name}</h3>
               <p className="scenario__examples">
                 <span className="scenario__label">{scenarios.exampleLabel}</span>

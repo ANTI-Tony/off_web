@@ -1,15 +1,13 @@
 .about {
-  padding: 1.5rem 1.375rem;
-  border: 1px solid var(--c-line);
-  border-radius: 14px;
-  background: var(--c-surface);
-  box-shadow: var(--shadow-1);
+  max-width: 50rem;
+  margin-inline: auto;
 }
 
-/* 一段介绍：比正文略大，行距放宽，读起来像一封短信。 */
+/* 一段介绍：字号比正文大一档，行距放宽，读起来像一封短信。 */
 .about__text {
-  font-size: 1.0625rem;
-  line-height: 1.9;
+  color: var(--c-ink);
+  font-size: 1.125rem;
+  line-height: 2;
 }
 
 /* 落款：品牌名和口号。 */
@@ -17,31 +15,30 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.125rem 0.75rem;
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--c-line);
+  gap: 0.25rem 1rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--c-line-strong);
+  font-family: var(--font-display);
   line-height: 1.5;
 }
 
 .about__brand {
-  color: var(--c-teal);
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-.about__slogan {
-  color: var(--c-ink-2);
-  font-size: 0.9375rem;
+  color: var(--c-white);
+  font-size: 1.25rem;
   font-weight: 600;
 }
 
-@media (min-width: 720px) {
-  .about {
-    padding: 2rem;
-  }
+.about__slogan {
+  color: var(--c-ink-3);
+  font-size: 0.9375rem;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+}
 
+@media (min-width: 720px) {
   .about__text {
-    font-size: 1.1875rem;
+    font-size: 1.375rem;
+    line-height: 1.95;
   }
 }

@@ -1,0 +1,13 @@
+/* 首屏那几段的最后一屏已经留了空，这里上边距收一些。 */
+.demo-section {
+  padding-top: clamp(3rem, 7vw, 6rem);
+}
+
+.demo-section__note {
+  max-width: 40rem;
+  margin: 1.5rem auto 0;
+  color: var(--c-ink-3);
+  font-size: 0.875rem;
+  text-align: center;
+  text-wrap: balance;
+}

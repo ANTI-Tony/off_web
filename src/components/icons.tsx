@@ -10,7 +10,7 @@ function Icon({ children, ...props }: SVGProps<SVGSVGElement> & { children: Reac
       height="1em"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

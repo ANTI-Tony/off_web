@@ -7,6 +7,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  background: var(--c-bg);
   /* 页眉吸顶：锚点跳转和聚焦滚动都给它留出高度。 */
   scroll-padding-top: calc(var(--header-h) + 20px);
 }
@@ -19,7 +20,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--c-paper);
+  background: var(--c-bg);
   color: var(--c-ink);
   font-family: var(--font-sans);
   font-size: 1rem;
@@ -33,6 +34,11 @@ body {
   body {
     font-size: 1.0625rem;
   }
+}
+
+::selection {
+  background: var(--c-white);
+  color: var(--c-on-white);
 }
 
 h1,
@@ -51,6 +57,13 @@ legend,
 pre {
   margin: 0;
   padding: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 500;
 }
 
 ul,
@@ -95,7 +108,7 @@ mark {
 }
 
 :focus-visible {
-  outline: 3px solid var(--c-focus);
+  outline: 2px solid var(--c-focus);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -132,10 +145,10 @@ main:focus-visible {
   top: 0.5rem;
   left: 0.5rem;
   z-index: 100;
-  padding: 0.625rem 1rem;
-  border-radius: 8px;
-  background: var(--c-teal);
-  color: #fff;
+  padding: 0.625rem 1.125rem;
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  color: var(--c-on-white);
   font-weight: 600;
   text-decoration: none;
   transform: translateY(-200%);
@@ -143,7 +156,7 @@ main:focus-visible {
 
 .skip-link:focus {
   transform: none;
-  outline-color: var(--c-ink);
+  outline-offset: 3px;
 }
 
 .container {
@@ -151,7 +164,7 @@ main:focus-visible {
   margin-inline: auto;
 }
 
-/* ---------- 按钮 ---------- */
+/* ---------- 按钮：胶囊形，默认是细描边 ---------- */
 
 .btn {
   display: inline-flex;
@@ -159,48 +172,46 @@ main:focus-visible {
   justify-content: center;
   gap: 0.5em;
   min-height: 48px;
-  padding: 0 1.375rem;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  padding: 0 1.5rem;
+  border: 1px solid var(--c-control);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--c-ink);
+  font-family: var(--font-display);
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.1s ease;
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s var(--ease-out);
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.97);
 }
 
+/* 主按钮：白底黑字。 */
 .btn--primary {
-  background: var(--c-teal);
-  color: #fff;
-}
-
-.btn--secondary {
-  border-color: var(--c-control);
-  background: var(--c-surface);
-  color: var(--c-ink);
+  border-color: var(--c-white);
+  background: var(--c-white);
+  color: var(--c-on-white);
 }
 
 .btn--sm {
   min-height: 40px;
-  padding: 0 1rem;
-  border-radius: 8px;
+  padding: 0 1.125rem;
   font-size: 0.9375rem;
 }
 
 /* 已完成的操作：仍可聚焦和点击，点击后只给出文字提示。 */
 .btn[aria-disabled='true'] {
   border-color: var(--c-control);
-  background: var(--c-paper-2);
+  background: var(--c-surface-2);
   color: var(--c-ink-2);
   cursor: default;
 }
@@ -211,12 +222,14 @@ main:focus-visible {
 
 @media (hover: hover) {
   .btn--primary:hover {
-    background: var(--c-teal-deep);
+    border-color: var(--c-white-dim);
+    background: var(--c-white-dim);
   }
 
   .btn--secondary:not([aria-disabled='true']):hover {
-    border-color: var(--c-teal);
-    color: var(--c-teal);
+    border-color: var(--c-white);
+    background: var(--c-surface-3);
+    color: var(--c-white);
   }
 }
 
@@ -235,11 +248,11 @@ main:focus-visible {
   padding: 0 0.25rem;
   border: 0;
   background: none;
-  color: var(--c-teal);
+  color: var(--c-white);
   font-size: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.25em;
   cursor: pointer;
 }
 
@@ -248,21 +261,29 @@ main:focus-visible {
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.375em;
-  padding: 0.125rem 0.625rem;
+  gap: 0.5em;
+  padding: 0.1875rem 0.75rem;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   line-height: 1.6;
   white-space: nowrap;
 }
 
+/* 状态标签：细描边，前面一个小圆点。 */
 .tag--status {
-  border-color: var(--c-teal-line);
-  background: var(--c-teal-wash);
-  color: var(--c-teal);
+  border-color: var(--c-line-strong);
+  color: var(--c-ink-2);
+}
+
+.tag--status::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-white);
+  content: '';
 }
 
 .tag--demo {
@@ -274,85 +295,137 @@ main:focus-visible {
 /* ---------- 区块 ---------- */
 
 .section {
-  padding-block: clamp(3.5rem, 9vw, 7rem);
-}
-
-.section--tint {
-  border-block: 1px solid var(--c-line);
-  background: var(--c-paper-2);
+  padding-block: clamp(4.5rem, 11vw, 9.5rem);
 }
 
 .section__head {
-  max-width: 44rem;
-  margin-bottom: clamp(1.75rem, 4vw, 3rem);
+  max-width: 46rem;
+  margin-bottom: clamp(2.25rem, 5vw, 4rem);
+}
+
+/* 居中的区块标题。 */
+.section__head--center {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.section__head--center .eyebrow {
+  justify-content: center;
+}
+
+.section__head--center .section__lead {
+  margin-inline: auto;
 }
 
 .eyebrow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin-bottom: 0.875rem;
-  color: var(--c-teal);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-
-.eyebrow::before {
-  width: 1.5rem;
-  height: 2px;
-  background: var(--c-teal);
-  content: '';
+  gap: 0.5rem 0.875rem;
+  margin-bottom: 1.125rem;
+  color: var(--c-ink-3);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
 }
 
 .eyebrow .tag {
-  letter-spacing: 0.02em;
+  font-family: var(--font-sans);
+  letter-spacing: 0.04em;
 }
 
 .section__title {
-  font-size: clamp(1.625rem, 1.15rem + 2.1vw, 2.5rem);
-  font-weight: 700;
-  line-height: 1.3;
+  color: var(--c-white);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.2rem + 2.3vw, 2.75rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.28;
   text-wrap: balance;
 }
 
 .section__lead {
   max-width: 38rem;
-  margin-top: 0.875rem;
-  color: var(--c-ink-2);
+  margin-top: 1rem;
+  color: var(--c-ink-3);
+  font-size: 1.0625rem;
+}
+
+@media (min-width: 720px) {
+  .section__lead {
+    font-size: 1.125rem;
+  }
 }
 
 /* 说明性的段落：尽量不让最后一行只剩一两个字。不支持的浏览器照常换行。 */
 .section__lead,
-.hero__lead,
-.hero__note,
 .about__text,
 .scenarios__note,
 .services__note {
   text-wrap: pretty;
 }
 
-/* 左侧标题、右侧内容的两栏布局。研究、团队、合作三个区块共用。 */
+/* 居中的短段落：各行长短尽量接近。 */
+.story__lead,
+.story__body,
+.section__head--center .section__lead {
+  text-wrap: balance;
+}
+
+/* 左侧标题、右侧内容的两栏布局。研究、合作两个区块共用。 */
 .split {
   display: grid;
-  gap: clamp(1.75rem, 4vw, 3rem);
+  gap: clamp(2rem, 4vw, 3rem);
 }
 
 .split__head {
   min-width: 0;
 }
 
+.split__head.section__head {
+  margin-bottom: 0;
+}
+
 @media (min-width: 900px) {
   .split {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    gap: 4rem;
+    gap: 5rem;
     align-items: start;
   }
 
   .split__head {
     position: sticky;
-    top: calc(var(--header-h) + 2rem);
+    top: calc(var(--header-h) + 2.5rem);
+  }
+}
+
+/* ---------- 入场：区块滚进视口时淡入上移 ---------- */
+
+/*
+ * 只有脚本确认可以做动效（见 src/hooks/useReveal.ts）时，html 上才会有 reveal-on；
+ * 没有脚本、或系统开启了「减少动态效果」时，内容一开始就是可见的。
+ */
+.reveal-on [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.9s var(--ease-out),
+    transform 0.9s var(--ease-out);
+  transition-delay: calc(var(--reveal-order, 0) * 90ms);
+}
+
+.reveal-on [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* 打印时不做入场和淡入淡出，内容全部显示。 */
+@media print {
+  .reveal-on [data-reveal],
+  .story__content {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 
@@ -365,6 +438,7 @@ main:focus-visible {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }

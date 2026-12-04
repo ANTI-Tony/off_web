@@ -11,16 +11,16 @@ export function Team() {
   const { brandName, slogan } = siteConfig
 
   return (
-    <section className="section" id="team" aria-labelledby="team-title">
-      <div className="container split">
-        <header className="split__head">
+    <section className="section team" id="team" aria-labelledby="team-title">
+      <div className="container">
+        <header className="section__head section__head--center" data-reveal>
           <p className="eyebrow">{team.eyebrow}</p>
           <h2 className="section__title" id="team-title">
             {team.title}
           </h2>
         </header>
 
-        <div className="about">
+        <div className="about" data-reveal>
           <p className="about__text" data-team-intro>
             {team.origin}
             {team.purpose(brandName)}

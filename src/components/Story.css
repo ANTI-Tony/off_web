@@ -1,0 +1,220 @@
+.story {
+  position: relative;
+  /* 画面延伸到页眉下面：悬线像是从页面顶端垂下来。 */
+  margin-top: calc(-1 * var(--header-h));
+  background: var(--c-bg);
+}
+
+/* ---------- 画面：固定在视口里，文字从它前面滚过 ---------- */
+
+.story__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.story__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+.story[data-visual='webgl'] .story__canvas {
+  opacity: 1;
+}
+
+/* 画面下半截压暗，文字始终读得清。 */
+.story__stage::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.7) 76%, #000 100%);
+  content: '';
+}
+
+/* 拿不到 WebGL 时的线稿。 */
+.sword-fallback {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  /* 高度由 Story 组件量好后写进 --sword-tip：正好垂到首屏文字的上方。 */
+  height: var(--sword-tip, 50vh);
+  color: var(--c-ink);
+  transform: translateX(-50%);
+  /* 悬线往上渐渐淡出，不从页眉上的导航文字中间穿过去（三维的那把剑也是这样处理的）。 */
+  -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--header-h) * 0.8), #000 calc(var(--header-h) + 2.5rem));
+  mask-image: linear-gradient(to bottom, transparent calc(var(--header-h) * 0.8), #000 calc(var(--header-h) + 2.5rem));
+}
+
+/* ---------- 文字：一屏一段 ---------- */
+
+.story__panels {
+  position: relative;
+  margin-top: -100vh;
+  margin-top: -100svh;
+}
+
+.story__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-block: calc(var(--header-h) + 2rem) max(clamp(2.5rem, 9vh, 5.5rem), env(safe-area-inset-bottom));
+}
+
+.story__content {
+  text-align: center;
+}
+
+.story__status {
+  margin-bottom: 1.375rem;
+}
+
+/* 标题分成两个词组，窄屏只在词组之间换行。 */
+.story__title {
+  color: var(--c-white);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.3rem + 3vw, 3.5rem);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+}
+
+.story__title span {
+  display: inline-block;
+}
+
+.story__slogan {
+  margin-top: 1rem;
+  color: var(--c-ink-2);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 0.88rem + 0.55vw, 1.375rem);
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+}
+
+.story__lead {
+  max-width: 34rem;
+  margin: 1.25rem auto 0;
+  color: var(--c-ink-3);
+}
+
+.story__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  pointer-events: auto;
+}
+
+/* 后三段 */
+.story__eyebrow {
+  justify-content: center;
+}
+
+.story__no {
+  color: var(--c-white);
+}
+
+.story__heading {
+  color: var(--c-white);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.15rem + 2.6vw, 3rem);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+}
+
+.story__heading span {
+  display: inline-block;
+}
+
+.story__body {
+  max-width: 36rem;
+  margin: 1.125rem auto 0;
+  color: var(--c-ink-2);
+}
+
+@media (max-width: 419.98px) {
+  .story__actions .btn {
+    flex: 1 1 auto;
+    padding-inline: 1rem;
+  }
+}
+
+/* 视口不高时（笔记本、带地址栏的手机）：文字收紧，把高度让给那把剑。 */
+@media (max-height: 760px) {
+  .story__panel {
+    padding-bottom: max(2.25rem, env(safe-area-inset-bottom));
+  }
+
+  .story__status {
+    margin-bottom: 0.875rem;
+  }
+
+  .story__title {
+    font-size: clamp(1.875rem, 1.2rem + 2.6vw, 2.875rem);
+  }
+
+  .story__slogan {
+    margin-top: 0.625rem;
+  }
+
+  .story__lead {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .story__actions {
+    margin-top: 1.375rem;
+  }
+
+  .story__heading {
+    font-size: clamp(1.625rem, 1.15rem + 2vw, 2.5rem);
+  }
+
+  .story__body {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+}
+
+/*
+ * 不做滚动动画时（减少动态效果、没有 WebGL、或视口太矮，见 Story.tsx）：
+ * 画面只留在首屏，后三段收成普通的文字段落。
+ */
+.story[data-animated='false'] .story__stage {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.story[data-animated='false'] .story__panels {
+  margin-top: 0;
+}
+
+/* 视口很矮时，首屏比一屏高一些：把文字往下让，给上面那把剑留出位置。 */
+.story[data-animated='false'] .story__panel--hero {
+  min-height: max(100vh, 36rem);
+  min-height: max(100svh, 36rem);
+}
+
+.story[data-animated='false'] .story__panel:not(.story__panel--hero) {
+  min-height: 0;
+  padding-block: clamp(2.5rem, 7vw, 4.5rem);
+}
+
+.story[data-animated='false'] .story__panel:last-child {
+  padding-bottom: clamp(4rem, 9vw, 7rem);
+}

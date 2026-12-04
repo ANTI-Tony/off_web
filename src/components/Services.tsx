@@ -1,4 +1,5 @@
 import { services } from '../content/copy.ts'
+import { revealOrder } from '../lib/reveal.ts'
 import { IconFile } from './icons.tsx'
 import './Services.css'
 
@@ -6,7 +7,7 @@ export function Services() {
   return (
     <section className="section" id="services" aria-labelledby="services-title">
       <div className="container">
-        <header className="section__head">
+        <header className="section__head section__head--center" data-reveal>
           <p className="eyebrow">
             {services.eyebrow}
             <span className="tag tag--status">{services.proposalTag}</span>
@@ -19,7 +20,7 @@ export function Services() {
 
         <ol className="services">
           {services.items.map((item, index) => (
-            <li className="service" key={item.title}>
+            <li className="service" key={item.title} data-reveal style={revealOrder(index)}>
               <span className="service__no" aria-hidden="true">
                 {String(index + 1).padStart(2, '0')}
               </span>

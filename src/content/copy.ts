@@ -32,25 +32,43 @@ export const sectionIds: readonly string[] = ['demo', 'scenarios', 'services', '
 
 export const hero = {
   /** 标题按词组分成两段，窄屏只会在两段之间换行。 */
-  titleParts: ['让专业 AI', '在你的设备上工作。'],
-  lead: '我们为各行各业的专业团队开发在本地运行的行业小模型。从你们的一类重复工作开始，帮团队找到支持结论的材料，并看清还缺哪一份依据。',
+  titleParts: ['把智能，', '握在自己手里。'],
+  lead: '为各行各业的专业团队，开发在本地运行的行业小模型。',
   primary: { label: '体验材料核对', target: 'demo' },
   secondary: { label: '查看共建方案', target: 'services' },
-  note: '演示使用虚构材料，在浏览器内运行，无需账号，也不上传文件。',
-  preview: {
-    stateLabel: '初始状态',
-    draftLabel: '结论草稿',
-    annotationLabel: '批注',
-    annotation: '交付情况仅见经办人陈述，待补验收记录。',
-    enter: '进入完整演示',
-    ariaLabel: '演示预览（初始状态）',
-  },
+  /** 首屏画面（一把悬着的剑）的文字说明，给读屏软件和无法显示动画的情况用。 */
+  visualLabel: '一把用细线悬着的剑，剑尖朝下。',
+}
+
+/**
+ * 首屏往下的三段叙事，配合画面：剑悬着 → 拆成几个小模型 → 小模型连成网络。
+ * 事实部分只用已经确认的内容；「规划」二字不要去掉，这些能力还在共建规划中。
+ */
+export const story = {
+  beats: (brandName: string) => [
+    {
+      eyebrow: '名字的由来',
+      title: '达摩克利斯之剑',
+      body: `${brandName} 的名字取自这把剑。传说里，它用一根马鬃悬在王座上方，坐在下面的人只能仰头看着。我们想把它取下来，交到使用者自己手里。`,
+    },
+    {
+      eyebrow: '行业小模型',
+      title: '把一把剑，拆成许多个小模型',
+      body: '我们为一类具体的工作训练一个专用的小模型，让它熟悉这个行业的材料和判断依据，并且能在你自己的设备上运行。',
+    },
+    {
+      eyebrow: '本地协作',
+      title: '从悬在头顶，到握在手里',
+      body: '规划由电脑或内部服务器处理整批材料，手机负责查看与确认。资料不必离开本地，每个结论都能回到原始材料，最后由人确认。',
+    },
+  ],
 }
 
 export const demoSection = {
   eyebrow: '产品演示',
   title: '一个问题，对应哪些材料？',
   lead: '选择一个事项，查看支持材料、尚缺的信息和待人工确认的结论。',
+  note: '演示使用虚构材料，在浏览器内运行，无需账号，也不上传文件。',
 }
 
 export const scenarios = {

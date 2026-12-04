@@ -101,9 +101,9 @@ export function Contact() {
   }
 
   return (
-    <section className="section section--tint contact" id="contact" aria-labelledby="contact-title">
+    <section className="section contact" id="contact" aria-labelledby="contact-title">
       <div className="container split">
-        <header className="split__head">
+        <header className="section__head split__head" data-reveal>
           <p className="eyebrow">{contact.eyebrow}</p>
           <h2 className="section__title" id="contact-title">
             {contact.title}
@@ -138,7 +138,7 @@ export function Contact() {
           )}
         </header>
 
-        <form className="pilot" onSubmit={onSubmit} data-contact-mode={email ? 'email' : 'summary'}>
+        <form className="pilot" onSubmit={onSubmit} data-contact-mode={email ? 'email' : 'summary'} data-reveal>
           <h3 className="pilot__title">{form.title}</h3>
 
           <fieldset className="pilot__group">

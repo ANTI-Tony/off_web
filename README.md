@@ -6,11 +6,22 @@ Damox（口号 *Intelligent in your hand*）的单页中文官网：行业专用
 
 项目状态：**共建规划中**。
 
-2026-12-05 改版：品牌由「知序科技」改为 Damox；全站从「面向税法律所」改为面向各行各业，新增「适用场景」区块；团队区改为一段介绍。页面结构、演示交互、视觉与验收清单沿用最初的开发计划，文案以本仓库 `src/content/` 为准。
+2026-12-05 两次改版：
+
+1. 品牌与定位：品牌由「知序科技」改为 Damox；全站从「面向税法律所」改为面向各行各业，新增「适用场景」区块；团队区改为一段介绍。
+2. 视觉与首屏：全站改为黑底、单色的视觉。首屏换成一把用细线悬着的剑（名字的由来：达摩克利斯之剑），往下滚动，剑散开、重新聚成一组小模型、再连成网络。详见下文「首屏的三维画面」。
+
+页面结构、演示交互和验收清单沿用最初的开发计划，文案以本仓库 `src/content/` 为准。
 
 | 桌面 1440px | 手机 390px |
 |---|---|
 | ![桌面首屏](docs/screenshots/desktop-1440-first-screen.png) | <img src="docs/screenshots/mobile-390-first-screen.png" alt="手机首屏" width="300"> |
+
+往下滚动时首屏画面的四个阶段：
+
+| 悬着的剑 | 散开 | 聚成小模型 | 连成网络 |
+|---|---|---|---|
+| ![剑垂下来](docs/screenshots/desktop-1440-story-1-sword.png) | ![剑散开](docs/screenshots/desktop-1440-story-2-dissolve.png) | ![聚成小模型](docs/screenshots/desktop-1440-story-3-models.png) | ![连成网络](docs/screenshots/desktop-1440-story-4-network.png) |
 
 ## 本地启动
 
@@ -30,7 +41,9 @@ npm run preview    # 在本地预览生产构建，默认 http://localhost:4173
 npm run check      # 一条命令跑完：代码检查 + 单元测试 + 生产构建 + 验收脚本
 ```
 
-也可以分开跑：`npm run lint`、`npm test`、`npm run verify`。`verify` 会先构建，再用本机的 Google Chrome 打开生产构建逐项核对验收清单，并重拍 `docs/screenshots/` 下的截图，所以需要电脑上装有 Chrome。
+也可以分开跑：`npm run lint`、`npm test`、`npm run verify`。`verify` 会先构建，再用本机的 Google Chrome 打开生产构建逐项核对验收清单，并重拍 `docs/screenshots/` 下的截图，所以需要电脑上装有 Chrome。整套跑完大约 4 分钟。想看每一项量到的数值（离门槛还有多远），在命令前加 `VERIFY_VERBOSE=1`。
+
+核对首屏的三维画面需要显卡。脚本会让无头 Chrome 用上显卡；在拿不到硬件 WebGL 的机器上（比如没有显卡的服务器），这一部分会跳过并在输出里写明，其余照常核对。
 
 `dist/` 可以放到任何静态托管上。资源路径是相对的，放在域名根目录或子目录都能用。
 
@@ -70,17 +83,63 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 | 要改什么 | 文件 |
 |---|---|
 | 品牌名、口号、Logo 路径、联系邮箱、项目状态、注册主体与备案号、浏览器标题和页面描述 | `src/config/site.ts` |
-| 页眉、首屏、适用场景、服务、研究、团队介绍、合作区、页脚的文案 | `src/content/copy.ts` |
+| 页眉、首屏和它下面三段、适用场景、服务、研究、团队介绍、合作区、页脚的文案 | `src/content/copy.ts` |
 | 演示里的四份材料、两个核对事项、草稿和各种状态文字 | `src/content/demo.ts` |
-| 颜色、字体、页眉高度 | `src/styles/tokens.css` |
+| 颜色、字体、圆角、页眉高度 | `src/styles/tokens.css` |
+| 首屏的三维画面 | `src/three/`，见下文「首屏的三维画面」 |
 
 其余目录：
 
 - `src/demo/` 演示的状态逻辑（切换事项、加入验收单、定位、重置），纯函数，带单元测试
-- `src/components/` 页面各区块，`src/components/demo/` 是演示的三栏
+- `src/components/` 页面各区块，`src/components/demo/` 是演示的三栏，`Story.tsx` 是首屏和它下面的三段
+- `src/three/` 首屏的三维画面：`swordGeometry.ts` 生成剑和小模型的点，`SwordScene.ts` 负责画
+- `src/hooks/` 媒体查询、当前区块、入场动效
 - `src/lib/` 摘要生成、复制、高亮、中文排版等小工具
+- `src/assets/fonts/` 英文字体；许可文件在 `public/licenses/`
 - `scripts/verify.mjs` 验收脚本。期望的文案在脚本里单独写了一份，改文案时两边都要改
 - `docs/screenshots/` 桌面和手机截图
+
+### 首屏的三维画面
+
+首屏是一把用细线悬着的剑，对应品牌名的由来。连同下面三段，一共四屏：
+
+| 滚到 | 画面 | 文字 |
+|---|---|---|
+| 首屏 | 悬着的剑，缓慢转动 | 标题、口号、两个按钮 |
+| 第 1 段 | 剑垂得更长 | 名字的由来 |
+| 第 2 段 | 剑从剑尖开始散开，重新聚成六个小模型 | 行业小模型 |
+| 第 3 段 | 小模型之间连上线，有亮点沿线移动 | 本地协作 |
+
+实现上的几个要点：
+
+- 画面用 three.js 画，全部是粒子（电脑上约三万个点），形状由代码生成，没有模型文件和贴图。
+- 画面固定在视口里，文字照常随页面滚动，不劫持滚动；演到哪一步由各段文字的位置算出来。键盘和读屏软件读到的顺序与看到的一致，画面带一句文字说明。
+- three.js 单独打包成一个文件（约 543 kB，压缩后约 136 kB），页面打开之后才去取，首屏文字不等它。
+- 手机和核心数少的设备少画一些点；画面滚出屏幕、或标签页切到后台时停止重绘。
+- 悬线往上渐渐淡出，不会从页眉的导航文字中间穿过。
+
+下面几种情况不做滚动动画，画面只留在首屏，后三段收成普通段落：
+
+| 情况 | 首屏显示 |
+|---|---|
+| 系统开启了「减少动态效果」 | 三维画面的静止一帧 |
+| 浏览器拿不到硬件 WebGL2，或三维场景的脚本没有加载成功 | 一张线稿（`src/components/SwordFallback.tsx`） |
+| 视口很矮（高度不到 530px，比如横着拿的手机） | 三维画面照常转动，但不随滚动变化 |
+
+想调整画面：
+
+| 要改什么 | 位置 |
+|---|---|
+| 四屏的文案 | `src/content/copy.ts` 的 `hero` 和 `story` |
+| 剑的形状、点的数量、小模型的排布和连线 | `src/three/swordGeometry.ts` |
+| 亮度、大小、转动幅度、散开重聚的节奏 | `src/three/SwordScene.ts` |
+| 剑和小模型在画面里占的位置 | `src/components/Story.tsx` 的 `measureLayout` |
+
+其他动效和字体：
+
+- 各区块滚进视口时淡入（`src/hooks/useReveal.ts`）。脚本没有运行、打印、或开启「减少动态效果」时，内容直接显示。
+- 用鼠标时有一个自定义光标（一个圆点加一个圆环）。触屏、输入框里、开启「减少动态效果」时不启用。不想要的话，从 `src/App.tsx` 里去掉 `<Cursor />` 这一行。
+- 品牌名、口号、编号这些英文和数字用 Sora 字体。字体文件随站点自带（只含拉丁字符，约 34 kB），不向第三方字体服务发请求；中文用系统字体。Sora 按 SIL Open Font License 1.1 授权，许可文件在 `public/licenses/OFL-Sora.txt`，随站点一起发布。
 
 ### 口号和团队介绍
 
@@ -89,7 +148,7 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 
 ### 换上正式 Logo
 
-目前没有 Damox 的 Logo 素材，页眉用的是「Damox」文字标，浏览器标签上的图标也是临时的（深青底上的字母 D）。拿到素材后：
+目前没有 Damox 的 Logo 素材，页眉用的是「Damox」文字标，浏览器标签上的图标也是临时的（黑底上的白色字母 D）。拿到素材后：
 
 1. 把文件放进 `public/brand/`，例如 `public/brand/logo.svg`。
 2. 在 `src/config/site.ts` 里把 `logo.src` 改成 `'brand/logo.svg'`。
@@ -120,9 +179,11 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 
 ## 验收记录
 
-2026-12-05 改版后对生产构建的自检结果。环境：macOS，Node 20.19.5，Chrome 158。
+2026-12-05 第二次改版后对生产构建的自检结果。环境：macOS，Node 20.19.5，Chrome 158.0.8127.108（无头模式，启用显卡）。
 
-验收脚本在 1440px 和 390px 两种宽度下共做 208 项核对，全部通过；另有 106 项单元测试，全部通过。重新核对请运行 `npm run check`。
+验收脚本共做 272 项核对，全部通过；另有 136 项单元测试，全部通过。重新核对请运行 `npm run check`。
+
+最初开发计划里的清单（在 1440px 和 390px 两种宽度下核对）：
 
 | 清单 | 结果 | 怎么核对的 |
 |---|---|---|
@@ -132,41 +193,71 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 | 重置可恢复初始状态 | 通过 | 重置后的选中事项、材料、草稿、引用、状态与刚打开页面时逐项相同。 |
 | 合作入口与当前邮箱配置一致 | 通过 | 当前未配置邮箱：合作区显示「准备试点需求」，全页没有邮箱地址和邮件链接。另用一份填了邮箱、Logo 和主体信息的临时构建核对了另一种配置：显示邮箱，「复制邮箱」和「打开邮件草稿」都有响应，选了行业后邮件主题跟着变。 |
 | 需求摘要可复制或手动选取 | 通过 | 点「复制需求摘要」后剪贴板内容与预览一致，提示「已复制」。模拟复制权限受限时不显示「已复制」，改为提示手动复制，并自动选中完整摘要。 |
-| 390px 和 1440px 下中文无裁切 | 通过 | 在初始、事项 B、加入验收单、定位验收单四种状态下，逐个检查页面上带文字的元素有没有超出视口或被容器裁掉，手机上另查了导航展开的状态。截图也逐张看过。 |
+| 390px 和 1440px 下中文无裁切 | 通过 | 在初始、事项 B、加入验收单、定位验收单四种状态下，逐个检查页面上带文字的元素有没有超出视口或被容器裁掉，手机上另查了导航展开的状态；有动画、线稿、矮视口几种模式下各查了一遍。截图也逐张看过。 |
 | 演示无横向溢出 | 通过 | 同样四种状态下，页面和演示区的内容宽度都没有超过可见宽度。 |
-| 键盘可以完成主流程 | 通过 | 只用 Tab、回车、空格和方向键完成：跳到主要内容、进入演示、切换事项、加入验收单、定位引用、重置、填写并复制需求摘要；手机宽度下再加上展开菜单并跳转。经过的控件都有清晰的焦点线。 |
-| 生产构建通过 | 通过 | `npm run build`：类型检查无报错，产物为 `index.html` 2.2 kB、CSS 31.2 kB（gzip 6.6 kB）、JS 261 kB（gzip 82 kB）。 |
+| 键盘可以完成主流程 | 通过 | 只用 Tab、回车、空格和方向键完成：跳到主要内容、进入演示、切换事项、加入验收单、定位引用、重置、填写并复制需求摘要、首屏两个按钮；手机宽度下再加上展开菜单并跳转。经过的控件都有清晰的焦点线。 |
+| 生产构建通过 | 通过 | `npm run build`：类型检查无报错。页面一打开就下载的有 `index.html` 2.51 kB、CSS 32.72 kB（gzip 7.05 kB）、JS 269.01 kB（gzip 85.20 kB）、字体 33.65 kB；三维场景另一个文件 543.16 kB（gzip 136.44 kB），打开之后才取。 |
 
-改版要求的核对情况：
+第一次改版（品牌与定位）的核对情况：
 
 | 要求 | 结果 | 怎么核对的 |
 |---|---|---|
-| 改名 Damox，口号 Intelligent in your hand | 通过 | 页眉、页脚、团队区落款、浏览器标题（「Damox｜Intelligent in your hand」）和页面描述都已更换；口号显示在首屏并标为英文。页面文字和构建出的 4 个文件里都搜不到「知序」。 |
-| 面向各行各业，不只针对律所 | 通过 | 页面文字和构建产物里搜不到「律所」「律师」「贵所」「所内」「案件」；「税」字只出现在适用场景和合作表单的行业名「法律与财税」里。新增的「适用场景」列了六类行业并写明是举例；合作表单改为选所在行业，留有「其他行业」。 |
+| 改名 Damox，口号 Intelligent in your hand | 通过 | 页眉、页脚、团队区落款、浏览器标题（「Damox｜Intelligent in your hand」）和页面描述都已更换；口号显示在首屏并标为英文。页面文字和构建出的页面、脚本、样式文件里都搜不到「知序」。 |
+| 面向各行各业，不只针对律所 | 通过 | 页面文字和构建产物里搜不到「律所」「律师」「贵所」「所内」「案件」；「税」字只出现在适用场景和合作表单的行业名「法律与财税」里。「适用场景」列了六类行业并写明是举例；合作表单选所在行业，留有「其他行业」。 |
 | 团队改为一段介绍 | 通过 | 团队区是一段以「我们是来自」开头、写明目的的介绍，与预期逐字一致，没有成员卡片、头像和照片。 |
+
+第二次改版（视觉与首屏）的核对情况：
+
+| 要求 | 结果 | 怎么核对的 |
+|---|---|---|
+| 黑底、单色的视觉 | 通过 | 单元测试核对色板（`src/styles/tokens.css`）：页面底色是纯黑；除了提示用的琥珀色，其余颜色全是黑、白、灰；每一组文字和背景的对比度不低于 4.5:1，控件边界不低于 3:1。 |
+| 首屏是一把悬着的剑 | 通过 | 把文字藏起来只看画面，量亮的像素：剑左右居中，停在首屏文字上方，悬线不碰页眉的导航文字。桌面、手机、缩小后的窗口各量一遍。 |
+| 往下滚动，剑变长、散开、聚成小模型、连成网络 | 通过 | 逐段滚动并量画面：第 1 段剑垂得更长；第 2 段画面里是六团分开的亮点，铺在文字上方；第 3 段取同一时刻的两帧相比，小模型原地不动，之间多出了连线。往回滚，重新聚成剑。每一段只显示对应的那段文字。 |
+| 文案 | 通过 | 首屏标题、说明、两个按钮和三段叙事与预期逐字一致；第一段写明名字出自达摩克利斯之剑；讲到本地协作时保留「规划」二字。 |
+| 不拖慢首屏 | 通过 | 三维引擎不在页面一打开就下载的脚本里；画面滚出屏幕后停止重绘（数重绘次数确认）。 |
+| 没有显卡、脚本加载失败时照常可用 | 通过 | 模拟浏览器拿不到 WebGL：首屏换成线稿，四段文字直接可见。模拟三维场景的脚本加载失败：同样换成线稿，首屏按钮和演示照常可用。 |
+| 「减少动态效果」 | 通过 | 首屏是静止的一帧，四段文字直接可见，没有入场动效和自定义光标；页面开着时切换这个设置，画面当场停下、再恢复。 |
+| 很矮的视口 | 通过 | 844×390（横着拿的手机）和 1280×500：不做滚动动画，剑排在文字上方，互不遮挡。 |
+| 入场动效与光标 | 通过 | 刚打开时下方的区块是隐藏的，从上到下滚一遍后全部显示。鼠标动之前保留系统光标，动了之后换成自定义光标，移到按钮上放大，移进输入框收起；触屏上不启用。 |
+| 页面不向外发请求 | 通过 | 整个核对过程中记录页面发出的请求，没有一条发往本站以外；字体随站点自带，许可文件一并发布。 |
 
 其他要求的核对情况：
 
 - 页面语言为 `zh-CN`，页面描述已设置。
-- 首屏、六个区块的标题和说明、六类适用场景、三项服务及交付物、三项研究内容、团队介绍、页脚，都与验收脚本里单独写的一份预期文案逐字核对过。
+- 首屏和三段叙事、六个区块的标题和说明、六类适用场景、三项服务及交付物、三项研究内容、团队介绍、页脚，都与验收脚本里单独写的一份预期文案逐字核对过。
 - 页面标注「共建规划中」，演示标注「虚构材料演示」，共建服务标注「拟议方案」。
-- 对比度：单元测试按 WCAG AA 核对了样式里用到的文字和控件配色（文字不低于 4.5:1，控件边界不低于 3:1）；验收脚本用 axe 按 WCAG 2.2 A/AA 规则扫描了多种状态，没有违规项。
+- 无障碍：验收脚本用 axe 按 WCAG 2.2 A/AA 规则扫描了多种状态，没有违规项。有两处的对比度 axe 判断不了，留作人工判断：压在三维画面上的文字（首屏文字和透明页眉里的导航），以及页脚渐变底上的文字。这些文字是白色或浅灰，背景接近纯黑；首屏画面的下半截另外压了一层暗色渐变。
 - 系统开启「减少动态效果」时，平滑滚动、过渡和定位时的闪烁都会关闭。
 - 正文字号手机 16px、桌面 17px，行高 1.7；内容宽度 1160px；日期对照表在窄屏变成卡片。
 
-没有核对的部分：真机（iPhone、安卓）和 Safari、Firefox 上的实际表现没有测，以上结果都来自 Chrome 的桌面窗口和手机尺寸模拟。读屏软件只做了规则扫描，没有用 VoiceOver 实际走一遍。
+其他浏览器只走查了一遍，不在验收脚本里（以上结果都来自这台 Mac 上的 Chrome，手机是尺寸模拟）：
+
+- Safari 内核：在 macOS 自带的 WebKit 里按 1280px 和 390px 两种宽度打开，看了首屏、四段叙事和各区块的截图，三维画面正常，控制台没有报错。
+- Firefox 142 和 Playwright 自带的 WebKit 26：各按两种宽度走了一遍主流程（三维画面、四段叙事、演示里切换事项和加入验收单、手机菜单），没有报错，没有横向溢出。
+
+没有核对的部分：
+
+- 真机（iPhone、安卓）没有测，iOS 上的 Safari 也没有测。三维画面在低端显卡和旧手机上是否流畅，需要拿实际设备看。
+- 帧率没有量。只确认了画面在屏幕上时持续重绘、滚出屏幕后停止。
+- 读屏软件只做了规则扫描，没有用 VoiceOver 实际走一遍。
 
 ## 截图
 
 | | 桌面 1440px | 手机 390px |
 |---|---|---|
 | 首屏 | [desktop-1440-first-screen.png](docs/screenshots/desktop-1440-first-screen.png) | [mobile-390-first-screen.png](docs/screenshots/mobile-390-first-screen.png) |
+| 第 1 段：剑垂下来 | [desktop-1440-story-1-sword.png](docs/screenshots/desktop-1440-story-1-sword.png) | [mobile-390-story-1-sword.png](docs/screenshots/mobile-390-story-1-sword.png) |
+| 第 1、2 段之间：散开 | [desktop-1440-story-2-dissolve.png](docs/screenshots/desktop-1440-story-2-dissolve.png) | [mobile-390-story-2-dissolve.png](docs/screenshots/mobile-390-story-2-dissolve.png) |
+| 第 2 段：聚成小模型 | [desktop-1440-story-3-models.png](docs/screenshots/desktop-1440-story-3-models.png) | [mobile-390-story-3-models.png](docs/screenshots/mobile-390-story-3-models.png) |
+| 第 3 段：连成网络 | [desktop-1440-story-4-network.png](docs/screenshots/desktop-1440-story-4-network.png) | [mobile-390-story-4-network.png](docs/screenshots/mobile-390-story-4-network.png) |
 | 整页 | [desktop-1440-full.png](docs/screenshots/desktop-1440-full.png) | [mobile-390-full.png](docs/screenshots/mobile-390-full.png) |
 | 适用场景 | [desktop-1440-scenarios.png](docs/screenshots/desktop-1440-scenarios.png) | [mobile-390-scenarios.png](docs/screenshots/mobile-390-scenarios.png) |
 | 团队介绍 | [desktop-1440-team.png](docs/screenshots/desktop-1440-team.png) | [mobile-390-team.png](docs/screenshots/mobile-390-team.png) |
 | 事项 A，加入验收单后 | [desktop-1440-demo-reviewed.png](docs/screenshots/desktop-1440-demo-reviewed.png) | [mobile-390-demo-reviewed.png](docs/screenshots/mobile-390-demo-reviewed.png) |
 | 事项 B，日期待核对 | [desktop-1440-demo-date-conflict.png](docs/screenshots/desktop-1440-demo-date-conflict.png) | [mobile-390-demo-date-conflict.png](docs/screenshots/mobile-390-demo-date-conflict.png) |
 | 导航展开 | | [mobile-390-menu.png](docs/screenshots/mobile-390-menu.png) |
+
+「首屏」和「整页」是系统开启「减少动态效果」时的样子（首屏是静止的一帧，后三段收成普通段落），这样每次重拍结果一致。四张叙事画面是有动画时的样子，用停住的模拟时钟拍，同一台机器上每次重拍得到的图片基本一样（偶尔有几十个像素的细微差别）。Chrome 单次截图最高 16384 像素，手机宽度的整页超过了这个高度，所以整页截图是分段截取后拼成一张的。
 
 ![演示：事项 A 加入验收单后](docs/screenshots/desktop-1440-demo-reviewed.png)
 
@@ -177,7 +268,7 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 | 团队介绍 | 一段话，写了专业背景和做这件事的目的 | `src/content/copy.ts` 的 `team` |
 | 适用场景里的行业和例子 | 六类行业是按工作特点举的例子，页面上写明不代表已有客户 | `src/content/copy.ts` 的 `scenarios.items`；合作表单的行业选项在 `contact.form.industry.options` |
 | Damox 的正式 Logo（最好是 SVG 矢量稿） | 没有素材，页眉用「Damox」文字标 | `public/brand/` 加文件，`src/config/site.ts` 的 `logo` |
-| 浏览器标签图标 | 临时图标（深青底色上的字母 D） | 替换 `public/favicon.svg` |
+| 浏览器标签图标 | 临时图标（黑底上的白色字母 D） | 替换 `public/favicon.svg` |
 | 对外联系邮箱 | 未配置，合作区显示「准备试点需求」 | `src/config/site.ts` 的 `contactEmail` |
 | 注册主体全称、ICP 备案号 | 未配置，页脚不显示 | `src/config/site.ts` 的 `legal` |
 | 正式域名 | 现在用的是 Vercel 分配的 `zhixu-ten.vercel.app`，还带着旧名字。分享卡片的图片和网址要等正式域名，暂时没有加 | 在 Vercel 控制台添加域名，再在 `index.html` 补 `og:url`、`og:image` |
@@ -192,4 +283,5 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 - 文案只写确认过的内容：公司做什么、长期方向和团队背景来自最初的开发计划，改版时换成了面向各行业的说法。没有虚构的成员、客户评价、新闻、融资数字或价格。
 - 「适用场景」是举例，说明哪些工作适合共建，页面上写明不代表已有客户或已上线的产品。
 - 演示材料全部是内置的虚构数据，官网不接收也不处理任何真实业务材料。
-- 需求摘要只在访客的浏览器里生成，不经网络提交；官网没有后端，也没有接入统计或第三方脚本。
+- 需求摘要只在访客的浏览器里生成，不经网络提交；官网没有后端，也没有接入统计或第三方脚本，字体也是自带的，页面不向本站以外发请求。
+- 首屏那三段讲的是名字的由来和要做的事。其中「本地协作」是规划，页面上保留了「规划」二字。

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- 占位图标：深青底上的字母 D（用路径画的，不依赖字体）。拿到正式 Logo 后用正式图形替换本文件。 -->
-  <rect width="64" height="64" rx="14" fill="#104b50"/>
-  <path fill="#fafaf7" fill-rule="evenodd" d="M19 15h13a17 17 0 0 1 0 34H19zm8 8v18h5a9 9 0 0 0 0-18z"/>
+  <!-- 占位图标：黑底上的字母 D（用路径画的，不依赖字体）。拿到正式 Logo 后用正式图形替换本文件。 -->
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="#000" stroke="#3a3a3a" stroke-width="2"/>
+  <path fill="#fff" fill-rule="evenodd" d="M19 15h13a17 17 0 0 1 0 34H19zm8 8v18h5a9 9 0 0 0 0-18z"/>
 </svg>
