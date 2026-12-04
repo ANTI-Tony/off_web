@@ -2,7 +2,9 @@
 
 Damox（口号 *Intelligent in your hand*）的单页中文官网：行业专用小模型与本地工作台，面向各行各业，不针对某一个行业。页面里有一个访客可以亲手操作的材料核对演示，全部使用内置的虚构材料，在浏览器里运行，不需要账号、后端或上传文件。
 
-线上地址：<https://zhixu-ten.vercel.app>（2026-12-04 按负责人要求部署到 Vercel，见下文「部署」。网址里的 `zhixu` 是改名前的项目名）。
+线上地址：<https://zhixu-ten.vercel.app>（2026-12-04 按负责人要求部署到 Vercel。网址里的 `zhixu` 是改名前的项目名）。
+
+**线上目前还是 12-04 的旧版本（知序科技、面向律所、团队区有姓名）。** 12-05 的改版已经推送到 GitHub，但发布被 Vercel 拦下，需要负责人先做一步设置，见下文「部署」。
 
 项目状态：**共建规划中**。
 
@@ -40,18 +42,21 @@ npm run check      # 一条命令跑完：代码检查 + 单元测试 + 生产�
 
 2026-12-04 用 Vercel 命令行发布了第一版。**现在推送到 GitHub 不会自动更新线上**，Vercel 项目还没有和这个仓库关联。
 
-### 以后怎么更新线上
+### 为什么改版还没上线
 
-推荐把 Vercel 项目和 GitHub 仓库关联起来，之后每次推送到 `main` 就会自动发布。在仓库目录运行一次 `npx vercel git connect`，或者在 Vercel 控制台的项目设置（Settings → Git）里关联。
+命令行发布（`npx vercel deploy --prod`）被 Vercel 拦下，提示 `The commit author doesn't have access to this team`。12-04 第一次发布成功，之后的两次（12-04 一次、12-05 改版一次）都被拦，同一个提交作者为什么第一次能过，没有查清。Vercel 免费版要求提交作者是账号本人，按关联的 GitHub 账号或账号里验证过的邮箱核对；这个仓库的提交邮箱不在 Vercel 账号里。被拦的发布不会影响线上，只是项目的部署列表里会多出几条 Blocked 记录。
 
-不关联的话，用命令行手动发布：
+### 怎么让改版上线（二选一，都需要账号本人操作）
+
+1. **把 Vercel 项目和 GitHub 仓库关联**（推荐）。在仓库目录运行一次 `npx vercel git connect`，或者在 Vercel 控制台的项目设置（Settings → Git）里关联 `ANTI-Tony/off_web`。之后每次推送到 `main` 自动发布。负责人的个人主页就是这样发布的，用的是同一个提交邮箱，一直正常。关联本身不会触发发布，关联后再推送一次提交即可。
+2. **在 Vercel 账号里添加并验证提交用的邮箱**（Account Settings → Email）。验证后命令行发布就不会再被拦，见 <https://vercel.com/docs/deployments/troubleshoot-project-collaboration>。
+
+命令行手动发布的步骤：
 
 ```bash
 npm run check                      # 先在本地确认没问题
 npx vercel deploy --prod           # 发布到线上（本机需要先 npx vercel login）
 ```
-
-手动发布可能被 Vercel 拦下，提示 `The commit author doesn't have access to this team`。第一版发布成功，紧接着的第二次就遇到了这个提示；被拦的那次只改了说明文档，线上内容没有受影响。Vercel 免费版要求最新一次提交的作者是账号本人，按关联的 GitHub 账号或邮箱核对。Vercel 文档给的办法是在 Account Settings → Email 里添加并验证提交用的邮箱，见 <https://vercel.com/docs/deployments/troubleshoot-project-collaboration>。
 
 发布后可以对线上站点再核对一遍：
 
