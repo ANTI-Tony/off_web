@@ -5,7 +5,7 @@ import './Team.css'
 
 /**
  * 团队：一段介绍，先说我们来自哪里，再说做这件事的目的。
- * 不写个人姓名，也不放照片；成员、合作机构等素材确认后再在 src/content/copy.ts 里补充。
+ * 不列成员，也不放照片；成员、合作机构等素材确认后再在 src/content/copy.ts 里补充。
  */
 export function Team() {
   const { brandName, slogan } = siteConfig

@@ -71,8 +71,9 @@ describe('团队介绍', () => {
     expect(intro).toContain('Damox')
   })
 
-  it('不写个人姓名', () => {
-    expect(siteText).not.toMatch(/Jingbo|Wen\b|Tony|项目发起人/)
+  it('只有这一段介绍，没有成员名单、职务或头像缩写', () => {
+    expect(Object.keys(copy.team).sort()).toEqual(['eyebrow', 'origin', 'purpose', 'title'])
+    expect(siteText).not.toMatch(/项目发起人|创始人/)
   })
 })
 

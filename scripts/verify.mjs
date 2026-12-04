@@ -2,8 +2,8 @@
 /**
  * 验收脚本：对生产构建（dist/）逐项核对验收清单，并重拍桌面和手机截图。
  *
- * 清单来自最初的开发计划第 6 节；2026-12-05 负责人把品牌改为 Damox、定位改为面向各行业，
- * 这里的期望文案随之更新，并加上「不再出现旧品牌名、律所措辞和个人姓名」的核对。
+ * 清单来自最初的开发计划第 6 节；2026-12-05 品牌改为 Damox、定位改为面向各行业，
+ * 这里的期望文案随之更新，并加上「不再出现旧品牌名和律所措辞」的核对。
  *
  * 用法：npm run verify（会先做一次生产构建，再跑本脚本）。
  * 需要本机装有 Google Chrome（脚本驱动系统里的 Chrome，不另外下载浏览器）。
@@ -91,8 +91,8 @@ const SPEC = {
   environments: ['办公电脑', '内部服务器', '手机查看与确认'],
   summaryFooter: '—— 在 Damox 官网生成，内容未经网络提交',
   footer: ['Damox', 'Intelligent in your hand', '行业专用小模型与本地工作台'],
-  // 改名、改为通用定位之后，页面和构建产物里不应再出现的字样：旧品牌名、只对律所说的话、个人姓名。
-  retired: ['知序', '律所', '律师', '贵所', '所内', '案件', '案卷', 'Jingbo', '项目发起人'],
+  // 改名、改为通用定位之后，页面和构建产物里不应再出现的字样：旧品牌名、只对律所说的话、成员职务。
+  retired: ['知序', '律所', '律师', '贵所', '所内', '案件', '案卷', '项目发起人'],
 }
 
 /** 找出一段文字里残留的旧字样。「税」只允许出现在「法律与财税」这个行业名里。 */
@@ -395,9 +395,10 @@ async function checkBasics(page, group) {
   check(group, '共建服务标注为「拟议方案」，没有写试点周期、节时数字或价格', info.servicesTags.includes('拟议方案') && info.servicesNote.includes('拟议方案') && !/\d/.test(info.services.flat().join('') + info.servicesNote), show([info.servicesTags, info.servicesNote]))
   check(group, '技术与研究：三项内容与预期逐字一致', same(info.research, SPEC.research), show(info.research))
   check(group, '团队是一段介绍：以「我们是来自」开头，写明目的，与预期逐字一致', info.teamIntro === SPEC.teamIntro && info.teamIntro.startsWith('我们是来自') && info.teamIntro.includes('目的'), info.teamIntro)
-  check(group, '团队区不写个人姓名，没有成员卡片、头像、照片或机构标志', info.memberCards === 0 && info.images === 0 && !/Jingbo|Wen\b|Tony|JW/.test(info.teamText), show({ cards: info.memberCards, images: info.images, text: info.teamText.slice(0, 40) }))
+  const squeeze = (text) => text.replace(/\s+/g, '')
+  check(group, '团队区只有标题、这一段介绍和落款，没有成员卡片、头像、照片或机构标志', info.memberCards === 0 && info.images === 0 && squeeze(info.teamText) === squeeze(['关于我们', '团队', SPEC.teamIntro, SPEC.brand, SPEC.slogan].join('')), show({ cards: info.memberCards, images: info.images, text: squeeze(info.teamText).slice(0, 60) }))
   const retired = findRetired(info.allText)
-  check(group, '全页（含标题和描述）不再出现旧品牌名、只对律所说的话和个人姓名', retired.length === 0, show(retired))
+  check(group, '全页（含标题和描述）不再出现旧品牌名和只对律所说的话', retired.length === 0, show(retired))
   check(group, '页面标注「共建规划中」，演示标注「虚构材料演示」', info.statusTags.includes('共建规划中') && info.demoTags.includes('虚构材料演示'), show([info.statusTags, info.demoTags]))
   check(group, '页脚含品牌名、口号与一句话定位', SPEC.footer.every((piece) => info.footer.includes(piece)), info.footer.slice(0, 80))
   check(group, `正文字号 ${info.bodyFont}px、行高 ${info.lineHeight.toFixed(2)}（要求 16–18px、约 1.7）`, info.bodyFont >= 16 && info.bodyFont <= 18 && Math.abs(info.lineHeight - 1.7) < 0.05)
@@ -1049,7 +1050,7 @@ async function takeScreenshots(browser, url) {
   return saved
 }
 
-/** 构建产物（页面、脚本、样式、图标）里不应留有旧品牌名、律所措辞或个人姓名。 */
+/** 构建产物（页面、脚本、样式、图标）里不应留有旧品牌名或律所措辞。 */
 function checkBundle(group) {
   const files = [
     'index.html',
@@ -1057,7 +1058,7 @@ function checkBundle(group) {
     ...readdirSync(path.join(distDir, 'assets')).map((name) => `assets/${name}`),
   ]
   const leftovers = files.flatMap((file) => findRetired(readFileSync(path.join(distDir, file), 'utf8')).map((word) => `${file}：${word}`))
-  check(group, `构建产物的 ${files.length} 个文件里没有旧品牌名、律所措辞或个人姓名`, leftovers.length === 0, leftovers.join('；'))
+  check(group, `构建产物的 ${files.length} 个文件里没有旧品牌名或律所措辞`, leftovers.length === 0, leftovers.join('；'))
   const html = readFileSync(path.join(distDir, 'index.html'), 'utf8')
   check(group, '关闭 JavaScript 时也能看到品牌名、口号和页面描述', html.includes(`<h1>${SPEC.title}</h1>`) && html.includes('各行各业'), html.slice(html.indexOf('<noscript>'), html.indexOf('</noscript>')).replace(/\s+/g, ' ').slice(0, 160))
 }
@@ -1083,7 +1084,7 @@ async function checkDeployment(url, group) {
   }
   check(group, `带哈希的 ${assets.length} 个脚本和样式文件都能取到，并标记为可长期缓存`, assets.length >= 2 && caches.every((item) => item.status === 200 && item.cache.includes('immutable')), show(caches))
 
-  check(group, '线上的页面、脚本和样式里没有旧品牌名、律所措辞或个人姓名', leftovers.length === 0, leftovers.join('；'))
+  check(group, '线上的页面、脚本和样式里没有旧品牌名或律所措辞', leftovers.length === 0, leftovers.join('；'))
   check(group, `线上页面标题为「${SPEC.title}」`, html.includes(`<title>${SPEC.title}</title>`), html.match(/<title>[^<]*<\/title>/)?.[0] ?? '')
 
   const robots = header('x-robots-tag')

@@ -2,11 +2,11 @@
 
 Damox（口号 *Intelligent in your hand*）的单页中文官网：行业专用小模型与本地工作台，面向各行各业，不针对某一个行业。页面里有一个访客可以亲手操作的材料核对演示，全部使用内置的虚构材料，在浏览器里运行，不需要账号、后端或上传文件。
 
-线上地址：<https://zhixu-ten.vercel.app>（2026-12-04 按负责人要求部署到 Vercel。网址里的 `zhixu` 是改名前的项目名）。
+线上地址：<https://zhixu-ten.vercel.app>（部署在 Vercel。网址里的 `zhixu` 是改名前的项目名）。
 
 项目状态：**共建规划中**。
 
-2026-12-05 按负责人要求改版：品牌由「知序科技」改为 Damox；全站从「面向税法律所」改为面向各行各业，新增「适用场景」区块；团队区不再写个人姓名，改为一段介绍。最初的开发计划（《知序科技_官网开发计划.md》）里的页面结构、演示交互、视觉与验收清单仍然沿用，文案以本仓库 `src/content/` 为准。
+2026-12-05 改版：品牌由「知序科技」改为 Damox；全站从「面向税法律所」改为面向各行各业，新增「适用场景」区块；团队区改为一段介绍。页面结构、演示交互、视觉与验收清单沿用最初的开发计划，文案以本仓库 `src/content/` 为准。
 
 | 桌面 1440px | 手机 390px |
 |---|---|
@@ -38,13 +38,12 @@ npm run check      # 一条命令跑完：代码检查 + 单元测试 + 生产�
 
 站点部署在 Vercel，项目名 `zhixu`（改名前起的，没有跟着改），线上地址 <https://zhixu-ten.vercel.app>（`zhixu.vercel.app` 已被别人占用，这是 Vercel 分配的地址）。想让网址也带 Damox，可以在 Vercel 控制台的 Domains 里另加一个域名。构建方式、静态文件缓存和几个安全响应头写在 `vercel.json` 里。
 
-2026-12-04 用 Vercel 命令行发布了第一版。2026-12-05 负责人把 Vercel 项目和这个仓库关联了起来（`npx vercel git connect`），**此后推送到 `main` 就会自动发布到线上**，一般一两分钟内生效。发布进度可以在 Vercel 控制台的 Deployments 里看，或者在仓库目录运行 `npx vercel ls`。
+Vercel 项目与这个仓库关联，**推送到 `main` 就会自动发布到线上**，一般一两分钟内生效。发布进度可以在 Vercel 控制台的 Deployments 里看，或者在仓库目录运行 `npx vercel ls`。
 
-### 不要用命令行直接发布
+两点注意：
 
-`npx vercel deploy --prod` 在这个项目上会被 Vercel 拦下，提示 `The commit author doesn't have access to this team`。12-04 第一次发布成功，之后的两次都被拦，同一个提交作者为什么第一次能过，没有查清。Vercel 免费版要求提交作者是账号本人，按关联的 GitHub 账号或账号里验证过的邮箱核对；这个仓库的提交邮箱不在 Vercel 账号里。被拦的发布不影响线上，项目的部署列表里留有两条 Blocked 记录。
-
-如果以后确实需要命令行发布，先在 Vercel 的 Account Settings → Email 里添加并验证提交用的邮箱，见 <https://vercel.com/docs/deployments/troubleshoot-project-collaboration>。
+- **仓库要保持公开。** 这个项目用的是 Vercel 免费版：仓库是私有的时候，Vercel 要求每次提交的作者都能对应到账号本人的 GitHub 账号，对不上就会把发布拦下（部署列表里显示 Blocked）。公开仓库没有这条限制。如果以后要改回私有，先让提交用的邮箱出现在 GitHub 账号的 Settings → Emails 里，见 <https://vercel.com/docs/deployments/troubleshoot-project-collaboration>。
+- **不要用命令行直接发布。** `npx vercel deploy --prod` 在这个项目上同样会被提交作者核对拦下，统一走推送发布。
 
 推送前先在本地确认没问题：
 
@@ -85,8 +84,8 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 
 ### 口号和团队介绍
 
-- 口号在 `src/config/site.ts` 的 `slogan`，现在是负责人给的原话 `Intelligent in your hand`，显示在首屏、团队区落款、页脚和浏览器标题里。要改（例如改成名词形式的 `Intelligence in your hand`），只改这一处，再同步 `scripts/verify.mjs` 里的 `SPEC.slogan` 和 `SPEC.title`、`src/content/copy.test.ts` 里的断言。
-- 团队介绍在 `src/content/copy.ts` 的 `team`：`origin` 是「我们是来自……」，`purpose` 是「目的是……」，页面上连成一段。`origin` 只用了最初计划里确认过的背景（研究方向、项目经历），没有写学校、城市和人数，需要的话直接改这一句。
+- 口号在 `src/config/site.ts` 的 `slogan`，显示在首屏、团队区落款、页脚和浏览器标题里。要改只改这一处，再同步 `scripts/verify.mjs` 里的 `SPEC.slogan` 和 `SPEC.title`、`src/content/copy.test.ts` 里的断言。
+- 团队介绍在 `src/content/copy.ts` 的 `team`：`origin` 是「我们是来自……」，`purpose` 是「目的是……」，页面上连成一段。要补充或改写，直接改这两句。
 
 ### 换上正式 Logo
 
@@ -144,7 +143,7 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 |---|---|---|
 | 改名 Damox，口号 Intelligent in your hand | 通过 | 页眉、页脚、团队区落款、浏览器标题（「Damox｜Intelligent in your hand」）和页面描述都已更换；口号显示在首屏并标为英文。页面文字和构建出的 4 个文件里都搜不到「知序」。 |
 | 面向各行各业，不只针对律所 | 通过 | 页面文字和构建产物里搜不到「律所」「律师」「贵所」「所内」「案件」；「税」字只出现在适用场景和合作表单的行业名「法律与财税」里。新增的「适用场景」列了六类行业并写明是举例；合作表单改为选所在行业，留有「其他行业」。 |
-| 团队不写姓名，改为一段介绍 | 通过 | 团队区是一段以「我们是来自」开头、写明目的的介绍，没有成员卡片、头像和照片；页面文字和构建产物里搜不到原来的姓名。 |
+| 团队改为一段介绍 | 通过 | 团队区是一段以「我们是来自」开头、写明目的的介绍，与预期逐字一致，没有成员卡片、头像和照片。 |
 
 其他要求的核对情况：
 
@@ -171,12 +170,11 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 
 ![演示：事项 A 加入验收单后](docs/screenshots/desktop-1440-demo-reviewed.png)
 
-## 仍需负责人提供或确认的内容
+## 待补充的内容
 
 | 内容 | 现在的处理 | 拿到后改哪里 |
 |---|---|---|
-| 口号的写法 | 用的是负责人给的原话 `Intelligent in your hand`。按英文语法，名词形式是 `Intelligence in your hand`，是否改由负责人定 | `src/config/site.ts` 的 `slogan`，见上文「口号和团队介绍」 |
-| 团队介绍里「我们是来自……」 | 只写了已确认的专业背景，没有写学校、城市和人数 | `src/content/copy.ts` 的 `team.origin` |
+| 团队介绍 | 一段话，写了专业背景和做这件事的目的 | `src/content/copy.ts` 的 `team` |
 | 适用场景里的行业和例子 | 六类行业是按工作特点举的例子，页面上写明不代表已有客户 | `src/content/copy.ts` 的 `scenarios.items`；合作表单的行业选项在 `contact.form.industry.options` |
 | Damox 的正式 Logo（最好是 SVG 矢量稿） | 没有素材，页眉用「Damox」文字标 | `public/brand/` 加文件，`src/config/site.ts` 的 `logo` |
 | 浏览器标签图标 | 临时图标（深青底色上的字母 D） | 替换 `public/favicon.svg` |
@@ -184,14 +182,14 @@ node scripts/verify.mjs --url https://zhixu-ten.vercel.app/
 | 注册主体全称、ICP 备案号 | 未配置，页脚不显示 | `src/config/site.ts` 的 `legal` |
 | 正式域名 | 现在用的是 Vercel 分配的 `zhixu-ten.vercel.app`，还带着旧名字。分享卡片的图片和网址要等正式域名，暂时没有加 | 在 Vercel 控制台添加域名，再在 `index.html` 补 `og:url`、`og:image` |
 | 分享预览图（建议 1200×630） | 没有 | 放进 `public/`，在 `index.html` 补 `og:image` |
-| 团队成员、照片 | 按负责人要求不写姓名，也没有照片 | 以后要加，在 `src/components/Team.tsx` 和 `src/content/copy.ts` 的 `team` 里补 |
+| 团队成员、照片 | 没有放 | 以后要加，在 `src/components/Team.tsx` 和 `src/content/copy.ts` 的 `team` 里补 |
 | 合作机构、客户标志 | 没有放 | 确认可以公开后再加区块 |
 | 试点周期、节时目标 | 页面上没有写任何数字，服务区整体标注为「拟议方案」 | 如果要写，写进 `src/content/copy.ts` 并保留「拟议」标注 |
 | 是否让搜索引擎收录 | 已部署到 Vercel，可被收录 | 见上文「部署」 |
 
 ## 内容边界
 
-- 文案只写确认过的内容：公司做什么、长期方向和团队背景来自最初的开发计划，改版时换成了面向各行业的说法。没有个人姓名、虚构的成员、客户评价、新闻、融资数字或价格。
+- 文案只写确认过的内容：公司做什么、长期方向和团队背景来自最初的开发计划，改版时换成了面向各行业的说法。没有虚构的成员、客户评价、新闻、融资数字或价格。
 - 「适用场景」是举例，说明哪些工作适合共建，页面上写明不代表已有客户或已上线的产品。
 - 演示材料全部是内置的虚构数据，官网不接收也不处理任何真实业务材料。
 - 需求摘要只在访客的浏览器里生成，不经网络提交；官网没有后端，也没有接入统计或第三方脚本。
