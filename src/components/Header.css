@@ -28,9 +28,9 @@
 /* 文字标。拿到正式 Logo 后由图片替换，见 src/config/site.ts。 */
 .logo__text {
   color: var(--c-ink);
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.01em;
   line-height: 1;
   white-space: nowrap;
 }
@@ -188,8 +188,7 @@
   }
 
   .logo__text {
-    font-size: 1.125rem;
-    letter-spacing: 0.04em;
+    font-size: 1.25rem;
   }
 
   .site-header__mobile .btn--sm {

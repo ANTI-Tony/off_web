@@ -14,7 +14,7 @@ interface MaterialListProps {
 }
 
 /**
- * 第二栏：案卷里的原始材料。
+ * 第二栏：原始材料。
  * 所有材料都列出来；被当前事项引用的标出角色和高亮片段，其余标为「本事项未引用」。
  */
 export function MaterialList({ documents, state, onAddAcceptance, onBackToDraft }: MaterialListProps) {

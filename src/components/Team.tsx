@@ -1,13 +1,17 @@
+import { siteConfig } from '../config/site.ts'
 import { team } from '../content/copy.ts'
+import { latinLang } from '../lib/typography.ts'
 import './Team.css'
 
 /**
- * 团队。只展示已确认的成员信息。
- * 其他成员、照片、合作机构和客户标志，拿到负责人确认的素材后在 src/content/copy.ts 里补充。
+ * 团队：一段介绍，先说我们来自哪里，再说做这件事的目的。
+ * 不写个人姓名，也不放照片；成员、合作机构等素材确认后再在 src/content/copy.ts 里补充。
  */
 export function Team() {
+  const { brandName, slogan } = siteConfig
+
   return (
-    <section className="section section--tint" id="team" aria-labelledby="team-title">
+    <section className="section" id="team" aria-labelledby="team-title">
       <div className="container split">
         <header className="split__head">
           <p className="eyebrow">{team.eyebrow}</p>
@@ -16,29 +20,20 @@ export function Team() {
           </h2>
         </header>
 
-        <ul className="members">
-          {team.members.map((member) => (
-            <li className="member" key={member.name}>
-              <span className="member__avatar" aria-hidden="true">
-                {member.initials}
-              </span>
-              <div className="member__body">
-                <h3 className="member__name" lang="en">
-                  {member.name}
-                </h3>
-                <p className="member__role">{member.role}</p>
-                <dl className="member__facts">
-                  {member.facts.map((fact) => (
-                    <div className="member__fact" key={fact.label}>
-                      <dt>{fact.label}</dt>
-                      <dd>{fact.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="about">
+          <p className="about__text" data-team-intro>
+            {team.origin}
+            {team.purpose(brandName)}
+          </p>
+          <p className="about__sign">
+            <span className="about__brand" lang={latinLang(brandName)}>
+              {brandName}
+            </span>
+            <span className="about__slogan" lang={latinLang(slogan)}>
+              {slogan}
+            </span>
+          </p>
+        </div>
       </div>
     </section>
   )

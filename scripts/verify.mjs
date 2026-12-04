@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
- * 验收脚本：对生产构建（dist/）逐项核对开发计划里的验收清单，并重拍桌面和手机截图。
+ * 验收脚本：对生产构建（dist/）逐项核对验收清单，并重拍桌面和手机截图。
+ *
+ * 清单来自最初的开发计划第 6 节；2026-12-05 负责人把品牌改为 Damox、定位改为面向各行业，
+ * 这里的期望文案随之更新，并加上「不再出现旧品牌名、律所措辞和个人姓名」的核对。
  *
  * 用法：npm run verify（会先做一次生产构建，再跑本脚本）。
  * 需要本机装有 Google Chrome（脚本驱动系统里的 Chrome，不另外下载浏览器）。
@@ -9,10 +12,10 @@
  * 核对已经部署的站点：node scripts/verify.mjs --url https://你的网址/
  * 这种用法不做本地构建、不重拍截图，也不核对第二套配置，另外会检查线上的响应头。
  *
- * 期望值（材料摘录、草稿原文、标题）在这里按规格单独写了一份，
- * 不从应用的数据文件里读，这样两边不一致时能查出来。
+ * 期望值（材料摘录、草稿原文、标题、各区块文案）在这里单独写了一份，
+ * 不从应用的数据文件里读，这样两边不一致时能查出来。改文案时两边都要改。
  */
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,53 +29,77 @@ const shotsDir = path.join(root, 'docs/screenshots')
 const require = createRequire(import.meta.url)
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
-// ---------- 规格里的固定内容 ----------
+// ---------- 期望的固定内容 ----------
 
 const SPEC = {
-  title: '知序科技｜行业专用小模型与本地工作台',
+  brand: 'Damox',
+  slogan: 'Intelligent in your hand',
+  title: 'Damox｜Intelligent in your hand',
   navLinks: [
     ['产品演示', 'demo'],
+    ['适用场景', 'scenarios'],
     ['共建服务', 'services'],
     ['技术与研究', 'research'],
     ['团队', 'team'],
   ],
   heroTitle: '让专业 AI 在你的设备上工作。',
   heroLead:
-    '我们为专业团队开发本地运行的行业小模型。首个税务案件工作台从一封问询函开始，帮律师找到支持答复的材料，并看清还缺哪一份证据。',
+    '我们为各行各业的专业团队开发在本地运行的行业小模型。从你们的一类重复工作开始，帮团队找到支持结论的材料，并看清还缺哪一份依据。',
   docs: {
     contract: { title: '服务合同 · 第 4 页', excerpt: '乙方提供系统实施咨询服务，服务费 80,000 元。' },
     bank: { title: '银行流水 · 第 2 页', excerpt: '4 月 12 日向乙方支付 80,000 元，摘要为咨询服务费。' },
-    email: { title: '客户说明邮件 · 第 1 页', excerpt: '客户称款项于 4 月 10 日付出，项目已经交付。' },
+    email: { title: '经办人说明邮件 · 第 1 页', excerpt: '经办人称款项于 4 月 10 日付出，项目已经交付。' },
     acceptance: { title: '验收单 · 第 1 页', excerpt: '项目于 4 月 18 日完成交付，双方代表已签收。' },
   },
   issueA: '这笔付款对应什么服务？',
   issueB: '实际付款日期是否一致？',
-  draftA: '合同约定系统实施咨询服务，流水记载支付 80,000 元。现有材料中，交付情况仅见客户陈述，待补验收记录。',
+  draftA: '合同约定系统实施咨询服务，流水记载支付 80,000 元。现有材料中，交付情况仅见经办人陈述，待补验收记录。',
+  sectionIds: ['demo', 'scenarios', 'services', 'research', 'team', 'contact'],
   sectionTitles: {
-    demo: '一项税务问询，对应哪些证据？',
-    services: '与律所共同完成一个试点',
+    demo: '一个问题，对应哪些材料？',
+    scenarios: '不限行业，看的是工作本身',
+    services: '与你的团队共同完成一个试点',
     research: '我们研究什么',
     team: '团队',
-    contact: '从贵所的一类重复工作开始',
+    contact: '从你们的一类重复工作开始',
   },
-  demoLead: '选择一个事项，查看支持材料、尚缺的信息和待律师确认的答复。',
+  demoLead: '选择一个事项，查看支持材料、尚缺的信息和待人工确认的结论。',
+  // 行业、例子
+  scenarios: [
+    ['法律与财税', '合同审查、问询答复、尽职调查'],
+    ['金融与保险', '授信资料审核、理赔材料核对'],
+    ['制造与供应链', '质检记录核对、供应商资质审核'],
+    ['零售与电商', '售后工单处理、订单与物流核对'],
+    ['医疗与健康', '病历文书质控、医保材料核对'],
+    ['各行业的内部职能', '付款核对、报销审核、合同台账'],
+  ],
   // 标题、说明、交付物
   services: [
-    ['梳理业务与验收标准', '与律师回看一类高频案件，明确材料、复核步骤及基线耗时。', '业务清单和验收表'],
-    ['部署本地工作台', '在约定设备上接通文档解析、证据定位与草稿审阅。', '可试用版本，律师可以从草稿跳回原文'],
-    ['用独立案件验证效果', '对比现有流程与工作台，记录包含返工在内的人工时间、关键遗漏和每案成本。', '试点评估报告'],
+    ['梳理业务与验收标准', '与业务负责人回看一类高频工作，明确材料、复核步骤及基线耗时。', '业务清单和验收表'],
+    ['部署本地工作台', '在约定设备上接通文档解析、出处定位与草稿审阅。', '可试用版本，使用者可以从草稿跳回原文'],
+    ['用独立样本验证效果', '对比现有流程与工作台，记录包含返工在内的人工时间、关键遗漏和单件成本。', '试点评估报告'],
   ],
   research: [
-    ['专业小模型训练', '从律师确认的“问询事项、证据、缺失材料”关系中构造样本，比较专项训练前后的表现。'],
-    ['本地推理与设备协作', '规划由电脑或所内服务器处理整案材料，手机提供授权范围内的导入、查看与确认。'],
-    ['从复核中持续学习', '案件事实修改写回案件，写作偏好更新模板。获授权且经过审核的共性错误进入候选训练集，新模型通过独立评测后发布。'],
+    ['专业小模型训练', '从业务专家确认的“事项、依据、缺失材料”关系中构造样本，比较专项训练前后的表现。'],
+    ['本地推理与设备协作', '规划由电脑或内部服务器处理整批材料，手机提供授权范围内的导入、查看与确认。'],
+    ['从复核中持续学习', '事实修改写回对应任务，写作偏好更新模板。获授权且经过审核的共性错误进入候选训练集，新模型通过独立评测后发布。'],
   ],
-  team: {
-    name: 'Jingbo Wen',
-    role: '项目发起人',
-    facts: ['负责模型与工程。', '大模型推理效率与计算分配。', '涵盖 OCR 文档处理和移动端开发。'],
-  },
-  footer: ['知序科技', '行业专用小模型与本地工作台'],
+  teamIntro:
+    '我们是来自大模型研究与工程领域的团队，研究方向是大模型推理效率与计算分配，项目经历涵盖 OCR 文档处理和移动端开发。创办 Damox 的目的，是把智能交到使用者自己手里：让各行各业的团队在自己的设备上用上懂本行业的小模型，资料不必离开本地，每个结论都能回到原始材料，最后由人确认。',
+  contactLead: '告诉我们哪类工作最费时间，以及资料需要在哪些设备上处理。',
+  industries: ['法律与财税', '金融与保险', '制造与供应链', '零售与电商', '医疗与健康', '其他行业'],
+  environments: ['办公电脑', '内部服务器', '手机查看与确认'],
+  summaryFooter: '—— 在 Damox 官网生成，内容未经网络提交',
+  footer: ['Damox', 'Intelligent in your hand', '行业专用小模型与本地工作台'],
+  // 改名、改为通用定位之后，页面和构建产物里不应再出现的字样：旧品牌名、只对律所说的话、个人姓名。
+  retired: ['知序', '律所', '律师', '贵所', '所内', '案件', '案卷', 'Jingbo', '项目发起人'],
+}
+
+/** 找出一段文字里残留的旧字样。「税」只允许出现在「法律与财税」这个行业名里。 */
+function findRetired(text) {
+  const found = SPEC.retired.filter((word) => text.includes(word))
+  if (text.replaceAll('法律与财税', '').includes('税')) found.push('税（行业名「法律与财税」以外）')
+  return found
 }
 
 /** 第二套配置：用来验证填入邮箱、Logo、主体信息之后的表现。只用于本脚本，不改仓库里的配置。 */
@@ -312,7 +339,7 @@ function watchErrors(page) {
 // ---------- 各项核对 ----------
 
 async function checkBasics(page, group) {
-  const info = await page.evaluate(() => ({
+  const info = await page.evaluate((ids) => ({
     lang: document.documentElement.lang,
     title: document.title,
     description: document.querySelector('meta[name="description"]')?.content ?? '',
@@ -323,9 +350,22 @@ async function checkBasics(page, group) {
     container: Math.round(document.querySelector('.container').getBoundingClientRect().width),
     statusTags: [...document.querySelectorAll('.tag--status')].map((tag) => tag.textContent.trim()),
     demoTags: [...document.querySelectorAll('.tag--demo')].map((tag) => tag.textContent.trim()),
-    sectionTitles: Object.fromEntries(
-      ['demo', 'services', 'research', 'team', 'contact'].map((id) => [id, document.querySelector(`#${id} h2`)?.textContent.trim()]),
-    ),
+    sectionTitles: Object.fromEntries(ids.map((id) => [id, document.querySelector(`#${id} h2`)?.textContent.trim()])),
+    sectionOrder: [...document.querySelectorAll('main > section[id]')].map((element) => element.id),
+    brand: document.querySelector('[data-site-header] .logo__text')?.textContent.trim() ?? '',
+    slogan: {
+      text: document.querySelector('.hero__slogan')?.textContent.trim() ?? '',
+      lang: document.querySelector('.hero__slogan')?.getAttribute('lang') ?? '',
+    },
+    scenarios: [...document.querySelectorAll('.scenario')].map((item) => [
+      item.querySelector('.scenario__name').textContent.trim(),
+      item.querySelector('.scenario__examples > span:last-child').textContent.trim(),
+    ]),
+    scenariosNote: document.querySelector('.scenarios__note')?.textContent.trim() ?? '',
+    teamIntro: document.querySelector('[data-team-intro]')?.textContent.trim() ?? '',
+    teamText: document.getElementById('team').textContent,
+    memberCards: document.querySelectorAll('.member, .member__name, .member__avatar').length,
+    allText: [document.title, document.querySelector('meta[name="description"]')?.content ?? '', document.body.textContent].join('\n'),
     footer: document.querySelector('footer').textContent,
     demoLead: document.querySelector('#demo .section__lead').textContent.trim(),
     services: [...document.querySelectorAll('.service')].map((item) => [
@@ -339,25 +379,27 @@ async function checkBasics(page, group) {
       item.querySelector('.topic__title').textContent.trim(),
       item.querySelector('.topic__body').textContent.trim(),
     ]),
-    members: [...document.querySelectorAll('.member')].map((member) => ({
-      name: member.querySelector('.member__name').textContent.trim(),
-      role: member.querySelector('.member__role').textContent.trim(),
-      facts: [...member.querySelectorAll('dd')].map((fact) => fact.textContent.trim()),
-    })),
     images: [...document.querySelectorAll('main img')].length,
-  }))
+  }), SPEC.sectionIds)
   check(group, '页面语言为中文（zh-CN）', info.lang === 'zh-CN', info.lang)
   check(group, `浏览器标题为「${SPEC.title}」`, info.title === SPEC.title, info.title)
-  check(group, '页面描述已设置，说明公司与首个项目', info.description.includes('行业小模型') && info.description.includes('税务案件工作台'), info.description)
-  check(group, '首屏标题与正文同规格一致', info.h1 === SPEC.heroTitle && info.lead === SPEC.heroLead, `${info.h1} / ${info.lead}`)
-  check(group, '五个区块的标题同规格一致', same(info.sectionTitles, SPEC.sectionTitles), show(info.sectionTitles))
-  check(group, '产品区说明与规格一致', info.demoLead === SPEC.demoLead, info.demoLead)
-  check(group, '共建服务：三项服务的名称、说明、交付物与规格逐字一致', same(info.services, SPEC.services), show(info.services))
+  check(group, '页面描述已设置，说明 Damox 做什么、面向各行各业', info.description.includes(SPEC.brand) && info.description.includes('行业小模型') && info.description.includes('各行各业'), info.description)
+  check(group, `页眉品牌名为「${SPEC.brand}」`, info.brand === SPEC.brand, info.brand)
+  check(group, `首屏显示口号「${SPEC.slogan}」，并标为英文`, info.slogan.text === SPEC.slogan && info.slogan.lang === 'en', show(info.slogan))
+  check(group, '首屏标题与正文同预期一致，正文写明面向各行各业', info.h1 === SPEC.heroTitle && info.lead === SPEC.heroLead && info.lead.includes('各行各业'), `${info.h1} / ${info.lead}`)
+  check(group, '六个区块按「演示、适用场景、共建服务、研究、团队、合作」排列，标题同预期一致', same(info.sectionOrder, SPEC.sectionIds) && same(info.sectionTitles, SPEC.sectionTitles), show({ order: info.sectionOrder, titles: info.sectionTitles }))
+  check(group, '产品区说明与预期一致', info.demoLead === SPEC.demoLead, info.demoLead)
+  check(group, '适用场景：六个行业及例子与预期逐字一致', same(info.scenarios, SPEC.scenarios), show(info.scenarios))
+  check(group, '适用场景写明是举例，不代表已有客户或已上线的产品；没有任何数字', info.scenariosNote.includes('举例') && info.scenariosNote.includes('不代表已有客户') && !/\d/.test(info.scenarios.flat().join('') + info.scenariosNote), info.scenariosNote)
+  check(group, '共建服务：三项服务的名称、说明、交付物与预期逐字一致', same(info.services, SPEC.services), show(info.services))
   check(group, '共建服务标注为「拟议方案」，没有写试点周期、节时数字或价格', info.servicesTags.includes('拟议方案') && info.servicesNote.includes('拟议方案') && !/\d/.test(info.services.flat().join('') + info.servicesNote), show([info.servicesTags, info.servicesNote]))
-  check(group, '技术与研究：三项内容与规格逐字一致', same(info.research, SPEC.research), show(info.research))
-  check(group, '团队只列 Jingbo Wen 一人，职责、研究方向、项目经历与规格一致，没有照片或机构标志', same(info.members, [SPEC.team]) && info.images === 0, show({ members: info.members, images: info.images }))
+  check(group, '技术与研究：三项内容与预期逐字一致', same(info.research, SPEC.research), show(info.research))
+  check(group, '团队是一段介绍：以「我们是来自」开头，写明目的，与预期逐字一致', info.teamIntro === SPEC.teamIntro && info.teamIntro.startsWith('我们是来自') && info.teamIntro.includes('目的'), info.teamIntro)
+  check(group, '团队区不写个人姓名，没有成员卡片、头像、照片或机构标志', info.memberCards === 0 && info.images === 0 && !/Jingbo|Wen\b|Tony|JW/.test(info.teamText), show({ cards: info.memberCards, images: info.images, text: info.teamText.slice(0, 40) }))
+  const retired = findRetired(info.allText)
+  check(group, '全页（含标题和描述）不再出现旧品牌名、只对律所说的话和个人姓名', retired.length === 0, show(retired))
   check(group, '页面标注「共建规划中」，演示标注「虚构材料演示」', info.statusTags.includes('共建规划中') && info.demoTags.includes('虚构材料演示'), show([info.statusTags, info.demoTags]))
-  check(group, '页脚含品牌名与定位', SPEC.footer.every((piece) => info.footer.includes(piece)), info.footer.slice(0, 60))
+  check(group, '页脚含品牌名、口号与一句话定位', SPEC.footer.every((piece) => info.footer.includes(piece)), info.footer.slice(0, 80))
   check(group, `正文字号 ${info.bodyFont}px、行高 ${info.lineHeight.toFixed(2)}（要求 16–18px、约 1.7）`, info.bodyFont >= 16 && info.bodyFont <= 18 && Math.abs(info.lineHeight - 1.7) < 0.05)
   return info
 }
@@ -369,7 +411,7 @@ async function checkNavigation(page, group, mode) {
     const visibleLinks = await page.$$eval(`${header} .site-nav__link`, (links) =>
       links.filter((link) => link.offsetParent !== null).map((link) => [link.textContent.trim(), link.getAttribute('href').slice(1)]),
     )
-    check(group, '页眉导航依次为：产品演示、共建服务、技术与研究、团队', same(visibleLinks, SPEC.navLinks), show(visibleLinks))
+    check(group, '页眉导航依次为：产品演示、适用场景、共建服务、技术与研究、团队', same(visibleLinks, SPEC.navLinks), show(visibleLinks))
     for (const [label, id] of SPEC.navLinks) {
       await page.click(`${header} .site-nav__link[href="#${id}"]`)
       await settle(page)
@@ -401,7 +443,7 @@ async function checkNavigation(page, group, mode) {
     check(group, '手机导航默认收起，按钮写着「菜单」', closed.expanded === 'false' && !closed.navVisible && closed.label === '菜单', show(closed))
     await page.click(toggle)
     const opened = await state()
-    check(group, '点「菜单」展开，四个导航项都在，按钮变为「收起」', opened.expanded === 'true' && opened.navVisible && same(opened.links, SPEC.navLinks.map(([label]) => label)) && opened.label === '收起', show(opened))
+    check(group, '点「菜单」展开，五个导航项都在，按钮变为「收起」', opened.expanded === 'true' && opened.navVisible && same(opened.links, SPEC.navLinks.map(([label]) => label)) && opened.label === '收起', show(opened))
     await page.click(toggle)
     const reclosed = await state()
     check(group, '再点一次收起', reclosed.expanded === 'false' && !reclosed.navVisible, show(reclosed))
@@ -433,7 +475,7 @@ async function checkNavigation(page, group, mode) {
 
   await page.click('.hero__actions a[href="#demo"]')
   await settle(page)
-  check(group, '首屏主按钮「体验案件核对」到达产品演示', anchorOk(await anchorOffset(page, 'demo'), 'demo'), show(await anchorOffset(page, 'demo')))
+  check(group, '首屏主按钮「体验材料核对」到达产品演示', anchorOk(await anchorOffset(page, 'demo'), 'demo'), show(await anchorOffset(page, 'demo')))
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.click('.hero__actions a[href="#services"]')
   await settle(page)
@@ -445,7 +487,7 @@ async function checkNavigation(page, group, mode) {
   check(group, '点击品牌标志回到页面顶部', top === 0, `scrollY=${top}`)
 
   const footerLinks = await page.$$eval('footer nav a', (links) => links.map((link) => link.getAttribute('href')))
-  check(group, '页脚导航包含五个区块', same(footerLinks, ['#demo', '#services', '#research', '#team', '#contact']), show(footerLinks))
+  check(group, '页脚导航包含六个区块', same(footerLinks, SPEC.sectionIds.map((id) => `#${id}`)), show(footerLinks))
 
   const hero = await page.evaluate(() => {
     const preview = document.querySelector('.preview')
@@ -487,12 +529,12 @@ async function checkDemo(page, group, mode) {
   check(group, '默认选中事项 A，并用文字标出「当前查看」', initial.issue === 'A' && initial.issues[0].text.includes('当前查看') && initial.issues[0].text.includes(SPEC.issueA) && initial.issues[1].text.includes(SPEC.issueB), show(initial.issues))
   check(
     group,
-    '三份材料的出处、页码、摘录与规格一致',
+    '三份材料的出处、页码、摘录与预期一致',
     same(initial.materials.map((material) => [material.id, material.title, material.excerpt]), firstThree.map((id) => [id, SPEC.docs[id].title, SPEC.docs[id].excerpt])) && initial.count === '共 3 份',
     show(initial.materials.map((material) => [material.title, material.excerpt])),
   )
-  check(group, '事项 A 的草稿与规格一字不差', initial.draft === SPEC.draftA, initial.draft)
-  check(group, '事项 A 展示合同与流水引用，客户邮件标为「客户陈述」', roleOf(initial, 'contract') === '支持材料' && roleOf(initial, 'bank') === '支持材料' && roleOf(initial, 'email') === '客户陈述' && same(initial.cites, ['contract', 'bank', 'email']), show({ roles: initial.materials.map((m) => m.role), cites: initial.cites }))
+  check(group, '事项 A 的草稿与预期一字不差', initial.draft === SPEC.draftA, initial.draft)
+  check(group, '事项 A 展示合同与流水引用，经办人邮件标为「经办人陈述」', roleOf(initial, 'contract') === '支持材料' && roleOf(initial, 'bank') === '支持材料' && roleOf(initial, 'email') === '经办人陈述' && same(initial.cites, ['contract', 'bank', 'email']), show({ roles: initial.materials.map((m) => m.role), cites: initial.cites }))
   check(group, '事项 A 高亮合同的服务内容与金额、流水的金额与摘要', same(marksOf(initial, 'contract'), ['系统实施咨询服务', '服务费 80,000 元']) && same(marksOf(initial, 'bank'), ['支付 80,000 元', '咨询服务费']), show([marksOf(initial, 'contract'), marksOf(initial, 'bank')]))
   check(group, '事项 A 的状态写明「待补验收记录」，并列出尚缺的验收记录', initial.status === '待补验收记录' && initial.gaps.includes('验收记录'), `${initial.status} / ${initial.gaps}`)
 
@@ -512,16 +554,16 @@ async function checkDemo(page, group, mode) {
   await click('[data-issue="B"]')
   const b = await readDemo(page)
   check(group, '切到事项 B：草稿随之变化，并列 4 月 10 日与 4 月 12 日', b.issue === 'B' && b.draft !== initial.draft && b.draft.includes('4 月 10 日') && b.draft.includes('4 月 12 日'), b.draft)
-  check(group, '事项 B 展示邮件和流水，合同标为「本事项未引用」', same(b.cites, ['email', 'bank']) && roleOf(b, 'email') === '客户陈述' && roleOf(b, 'bank') === '支持材料' && roleOf(b, 'contract') === '本事项未引用', show({ cites: b.cites, roles: b.materials.map((m) => [m.id, m.role]) }))
+  check(group, '事项 B 展示邮件和流水，合同标为「本事项未引用」', same(b.cites, ['email', 'bank']) && roleOf(b, 'email') === '经办人陈述' && roleOf(b, 'bank') === '支持材料' && roleOf(b, 'contract') === '本事项未引用', show({ cites: b.cites, roles: b.materials.map((m) => [m.id, m.role]) }))
   check(group, '事项 B 的高亮同步变化：流水改为高亮 4 月 12 日，邮件高亮 4 月 10 日，合同不再高亮', same(marksOf(b, 'bank'), ['4 月 12 日']) && same(marksOf(b, 'email'), ['4 月 10 日']) && same(marksOf(b, 'contract'), []), show(b.materials.map((m) => [m.id, m.marks])))
-  check(group, '事项 B 标记「日期待核对」，对照表列出两个日期及出处', b.status === '日期待核对' && b.compareFlag === '日期待核对' && same(b.compare, [['客户说明邮件 · 第 1 页', '客户陈述', '4 月 10 日'], ['银行流水 · 第 2 页', '流水记载', '4 月 12 日']]), show(b.compare))
+  check(group, '事项 B 标记「日期待核对」，对照表列出两个日期及出处', b.status === '日期待核对' && b.compareFlag === '日期待核对' && same(b.compare, [['经办人说明邮件 · 第 1 页', '经办人陈述', '4 月 10 日'], ['银行流水 · 第 2 页', '流水记载', '4 月 12 日']]), show(b.compare))
   check(group, '切换事项后取消之前的定位', b.materials.every((m) => !m.located), show(b.materials.map((m) => m.located)))
 
   // 在事项 B 里加入验收单：冲突保留
   await click('[data-action="add-acceptance"]')
   const bAdded = await readDemo(page)
   const fourth = bAdded.materials[3]
-  check(group, '点击「加入示例验收单」后出现第 4 份材料，页码与摘录同规格一致', bAdded.materials.length === 4 && fourth?.id === 'acceptance' && fourth.title === SPEC.docs.acceptance.title && fourth.excerpt === SPEC.docs.acceptance.excerpt && bAdded.count === '共 4 份', show(fourth))
+  check(group, '点击「加入示例验收单」后出现第 4 份材料，页码与摘录同预期一致', bAdded.materials.length === 4 && fourth?.id === 'acceptance' && fourth.title === SPEC.docs.acceptance.title && fourth.excerpt === SPEC.docs.acceptance.excerpt && bAdded.count === '共 4 份', show(fourth))
   check(group, '加入验收单后事项 B 的冲突保留：草稿、引用、对照表、状态都没变', bAdded.draft === b.draft && same(bAdded.cites, b.cites) && same(bAdded.compare, b.compare) && bAdded.status === '日期待核对' && roleOf(bAdded, 'acceptance') === '本事项未引用', show({ draft: bAdded.draft, status: bAdded.status }))
   check(group, '并用文字说明验收单不涉及付款日期', bAdded.note.includes('不涉及付款日期') && bAdded.notice.includes('仍待核对'), `${bAdded.note} / ${bAdded.notice}`)
 
@@ -537,7 +579,7 @@ async function checkDemo(page, group, mode) {
   // 回到事项 A：只有交付证据变了
   await click('[data-issue="A"]')
   const aAdded = await readDemo(page)
-  check(group, '事项 A 的交付情况和引用更新，显示「待律师复核」', aAdded.status === '待律师复核' && same(aAdded.cites, ['contract', 'bank', 'acceptance']) && aAdded.draft.includes('验收单记载项目于 4 月 18 日完成交付，双方代表已签收') && !aAdded.draft.includes('待补验收记录'), `${aAdded.status} / ${aAdded.draft}`)
+  check(group, '事项 A 的交付情况和引用更新，显示「待人工复核」', aAdded.status === '待人工复核' && same(aAdded.cites, ['contract', 'bank', 'acceptance']) && aAdded.draft.includes('验收单记载项目于 4 月 18 日完成交付，双方代表已签收') && !aAdded.draft.includes('待补验收记录'), `${aAdded.status} / ${aAdded.draft}`)
   const sentence = (text) => text.split('。')[0]
   const pick = (state, id) => {
     const material = state.materials.find((item) => item.id === id)
@@ -619,7 +661,7 @@ async function checkLayout(page, group, mode) {
       const titles = [...document.querySelectorAll('.demo__col-title')].map((title) => title.textContent.replace(/\s+/g, ''))
       return { stacked: tops[0] < tops[1] && tops[1] < tops[2], titles }
     })
-    check(group, '手机上按「问询事项、原始材料、答复草稿」的顺序堆叠', columns.stacked && columns.titles[0].includes('问询事项') && columns.titles[1].includes('原始材料') && columns.titles[2].includes('答复草稿'), show(columns))
+    check(group, '手机上按「核对事项、原始材料、结论草稿」的顺序堆叠', columns.stacked && columns.titles[0].includes('核对事项') && columns.titles[1].includes('原始材料') && columns.titles[2].includes('结论草稿'), show(columns))
     await page.click('[data-issue="B"]')
     const cards = await page.evaluate(() => {
       const table = document.querySelector('.compare')
@@ -641,7 +683,7 @@ async function checkLayout(page, group, mode) {
       }
     })
     check(group, `内容宽度 ${info.container}px（要求约 1160px）`, info.container === 1160)
-    check(group, '桌面上「问询事项 / 原始材料 / 答复草稿」三栏并排', info.sameRow && info.leftToRight && info.titles[0].includes('问询事项') && info.titles[1].includes('原始材料') && info.titles[2].includes('答复草稿'), show(info))
+    check(group, '桌面上「核对事项 / 原始材料 / 结论草稿」三栏并排', info.sameRow && info.leftToRight && info.titles[0].includes('核对事项') && info.titles[1].includes('原始材料') && info.titles[2].includes('结论草稿'), show(info))
     await page.click('[data-issue="B"]')
     const table = await page.evaluate(() => getComputedStyle(document.querySelector('.compare tbody tr')).display)
     check(group, '日期对照在宽屏是一张表', table === 'table-row', table)
@@ -670,7 +712,7 @@ async function checkKeyboard(page, group, mode) {
   await note('首屏主按钮')
   await page.keyboard.press('Enter')
   await settle(page)
-  check(group, '键盘：Tab 到「体验案件核对」并回车，进入演示', (await page.evaluate(() => location.hash)) === '#demo')
+  check(group, '键盘：Tab 到「体验材料核对」并回车，进入演示', (await page.evaluate(() => location.hash)) === '#demo')
 
   await tabUntil(page, '[data-issue="B"]')
   await note('事项 B')
@@ -689,7 +731,7 @@ async function checkKeyboard(page, group, mode) {
   await page.keyboard.press('Enter')
   await settle(page)
   const locatedState = await readDemo(page)
-  check(group, '键盘：在引用编号上回车，定位到客户说明邮件', same(locatedState.materials.filter((m) => m.located).map((m) => m.id), ['email']), show(locatedState.materials.map((m) => [m.id, m.located])))
+  check(group, '键盘：在引用编号上回车，定位到经办人说明邮件', same(locatedState.materials.filter((m) => m.located).map((m) => m.id), ['email']), show(locatedState.materials.map((m) => [m.id, m.located])))
 
   if (mode === 'mobile') {
     await tabUntil(page, '.material__back', { shift: true })
@@ -707,7 +749,8 @@ async function checkKeyboard(page, group, mode) {
 
   // 合作区
   await tabUntil(page, '#contact input[type="radio"]')
-  await note('业务类型')
+  await note('所在行业')
+  // 行业默认不选：焦点先落在第一项上，按一次向下键选中第二项。
   await page.keyboard.press('ArrowDown')
   await tabUntil(page, '#contact input[type="checkbox"]')
   await note('部署环境')
@@ -724,8 +767,8 @@ async function checkKeyboard(page, group, mode) {
     summary: document.querySelector('[data-summary]').textContent,
   }))
   const clipboard = await page.evaluate(() => navigator.clipboard.readText())
-  const expected = ['【试点需求摘要】', '业务类型：税务稽查应对', '部署环境：律师电脑', '一句目标：缩短核对材料的时间'].join('\n')
-  check(group, '键盘：选业务类型、勾部署环境、写目标、复制摘要，全程不用鼠标', copied.status.startsWith('已复制') && clipboard === copied.summary && clipboard.startsWith(expected), show({ status: copied.status, clipboard }))
+  const expected = ['【试点需求摘要】', `所在行业：${SPEC.industries[1]}`, `部署环境：${SPEC.environments[0]}`, '一句目标：缩短核对材料的时间'].join('\n')
+  check(group, '键盘：选所在行业、勾部署环境、写目标、复制摘要，全程不用鼠标', copied.status.startsWith('已复制') && clipboard === copied.summary && clipboard.startsWith(expected), show({ status: copied.status, clipboard }))
 
   const weak = rings.filter((ring) => !ring.visible)
   check(group, `经过的 ${rings.length} 个控件都有清晰的焦点线`, weak.length === 0, show(weak))
@@ -769,17 +812,24 @@ async function checkContactSummaryMode(page, group) {
     mailto: document.querySelectorAll('a[href^="mailto:"]').length,
     mailBlock: document.querySelectorAll('.mail').length,
     lead: document.querySelector('#contact .section__lead').textContent,
+    industries: [...document.querySelectorAll('#contact input[type="radio"]')].map((input) => input.value),
+    checkedIndustries: document.querySelectorAll('#contact input[type="radio"]:checked').length,
+    environments: [...document.querySelectorAll('#contact input[type="checkbox"]')].map((input) => input.value),
+    summary: document.querySelector('[data-summary]').textContent,
   }))
   check(group, '当前未配置邮箱：合作区显示「准备试点需求」，全页没有任何邮箱或邮件链接', mode.form === 'summary' && mode.title === '准备试点需求' && mode.mailto === 0 && mode.mailBlock === 0, show(mode))
-  check(group, '合作区说明与规格一致', mode.lead === '告诉我们哪类问询最费时间，以及案件资料需要在哪些设备上处理。', mode.lead)
+  check(group, '合作区说明与预期一致', mode.lead === SPEC.contactLead, mode.lead)
+  check(group, '可选的行业与部署环境同预期一致，行业不限于某一类并留有「其他行业」', same(mode.industries, SPEC.industries) && same(mode.environments, SPEC.environments), show({ industries: mode.industries, environments: mode.environments }))
+  const blank = ['【试点需求摘要】', '所在行业：尚未选择', '部署环境：尚未确定', '一句目标：（未填写）', SPEC.summaryFooter].join('\n')
+  check(group, '行业默认不选，什么都没填时摘要写明「尚未选择」「尚未确定」「（未填写）」', mode.checkedIndustries === 0 && mode.summary === blank, mode.summary)
 
-  await page.check('#contact input[type="radio"][value="税务尽职调查"]')
-  await page.check('#contact input[type="checkbox"][value="所内服务器"]')
-  await page.check('#contact input[type="checkbox"][value="律师电脑"]')
-  await page.fill('#contact textarea', '问询答复时\n少翻材料')
+  await page.check('#contact input[type="radio"][value="制造与供应链"]')
+  await page.check('#contact input[type="checkbox"][value="内部服务器"]')
+  await page.check('#contact input[type="checkbox"][value="办公电脑"]')
+  await page.fill('#contact textarea', '核对材料时\n少翻原文')
   const preview = await page.$eval('[data-summary]', (element) => element.textContent)
-  const expected = ['【试点需求摘要】', '业务类型：税务尽职调查', '部署环境：律师电脑、所内服务器', '一句目标：问询答复时 少翻材料'].join('\n')
-  check(group, '选择业务类型、部署环境并填写目标后，摘要在本地即时生成', preview.startsWith(expected), preview)
+  const expected = ['【试点需求摘要】', '所在行业：制造与供应链', '部署环境：办公电脑、内部服务器', '一句目标：核对材料时 少翻原文', SPEC.summaryFooter].join('\n')
+  check(group, '选择所在行业、部署环境并填写目标后，摘要在本地即时生成', preview === expected, preview)
 
   await page.click('.pilot__copy')
   await page.waitForFunction(() => document.querySelector('.pilot__status').textContent !== '', null, { timeout: 3000 }).catch(() => {})
@@ -851,7 +901,15 @@ async function checkAltConfig(browser, url, group, viewport) {
 
   const draft = new URL(info.draftHref)
   const body = (draft.searchParams.get('body') ?? '').replace(/\r\n/g, '\n')
-  check(group, `${viewport.label}：「打开邮件草稿」是写好收件人、主题和摘要的邮件链接，由访客自己发送`, draft.protocol === 'mailto:' && draft.pathname === ALT.email && (draft.searchParams.get('subject') ?? '').startsWith('试点需求：') && body === info.summary, info.draftHref.slice(0, 80))
+  check(group, `${viewport.label}：「打开邮件草稿」是写好收件人、主题和摘要的邮件链接，由访客自己发送`, draft.protocol === 'mailto:' && draft.pathname === ALT.email && draft.searchParams.get('subject') === '试点需求' && body === info.summary, info.draftHref.slice(0, 80))
+
+  await page.check('#contact input[type="radio"][value="零售与电商"]')
+  const chosen = await page.evaluate(() => ({
+    href: document.querySelector('.mail__actions a').getAttribute('href'),
+    summary: document.querySelector('[data-summary]').textContent,
+  }))
+  const chosenDraft = new URL(chosen.href)
+  check(group, `${viewport.label}：选了行业后，邮件主题和正文跟着更新`, chosenDraft.searchParams.get('subject') === '试点需求：零售与电商' && (chosenDraft.searchParams.get('body') ?? '').replace(/\r\n/g, '\n') === chosen.summary && chosen.summary.includes('所在行业：零售与电商'), chosen.href.slice(0, 80))
 
   await page.click('.mail__actions button')
   await page.waitForFunction(() => document.querySelector('.mail__status').textContent !== '', null, { timeout: 3000 }).catch(() => {})
@@ -862,9 +920,9 @@ async function checkAltConfig(browser, url, group, viewport) {
   await page.click('.pilot__copy')
   await page.waitForFunction(() => document.querySelector('.pilot__status').textContent !== '', null, { timeout: 3000 }).catch(() => {})
   const summaryClipboard = await page.evaluate(() => navigator.clipboard.readText())
-  check(group, `${viewport.label}：邮箱模式下「复制需求摘要」照常可用`, summaryClipboard === info.summary)
+  check(group, `${viewport.label}：邮箱模式下「复制需求摘要」照常可用`, summaryClipboard === chosen.summary)
 
-  check(group, `${viewport.label}：填入 Logo 路径后，页眉改用图片，并保留文字标`, info.logoSrc.endsWith(ALT.logo) && info.logoLoaded && info.logoHeight > 0 && info.wordmark === '知序科技', show({ src: info.logoSrc, loaded: info.logoLoaded, height: info.logoHeight }))
+  check(group, `${viewport.label}：填入 Logo 路径后，页眉改用图片，并保留文字标`, info.logoSrc.endsWith(ALT.logo) && info.logoLoaded && info.logoHeight > 0 && info.wordmark === SPEC.brand, show({ src: info.logoSrc, loaded: info.logoLoaded, height: info.logoHeight }))
   check(group, `${viewport.label}：填入主体与备案号后，页脚显示并链接到备案查询`, info.legal.includes(ALT.entity) && info.legal.includes(ALT.icp) && info.icpHref.startsWith('https://beian.miit.gov.cn'), info.legal)
 
   const overflow = await readOverflow(page)
@@ -886,7 +944,7 @@ async function checkAccessibility(page, group, mode) {
   await settle(page)
   await report('事项 B、已加入验收单、已定位')
   await page.click('[data-issue="A"]')
-  await report('事项 A、待律师复核')
+  await report('事项 A、待人工复核')
   if (mode === 'mobile') {
     await page.click('.menu-toggle')
     await report('导航展开')
@@ -949,6 +1007,19 @@ async function takeScreenshots(browser, url) {
       await page.click('.menu-toggle')
     }
 
+    // 适用场景、团队介绍：各拍一张，标题露在页眉下方。
+    for (const id of ['scenarios', 'team']) {
+      await page.evaluate((sectionId) => {
+        const header = document.querySelector('[data-site-header]').getBoundingClientRect().height
+        const top = document.getElementById(sectionId).getBoundingClientRect().top + window.scrollY
+        window.scrollTo(0, top - header)
+      }, id)
+      // 导航里「当前区块」的标记是滚动之后才更新的，等它跟上再拍。
+      await page.waitForFunction((sectionId) => document.querySelector('.site-nav__link[aria-current="true"]')?.getAttribute('href') === `#${sectionId}`, id, { timeout: 3000 }).catch(() => {})
+      await shoot(page, `${prefix}-${id}.png`)
+    }
+    await page.evaluate(() => window.scrollTo(0, 0))
+
     // 演示交互后的状态：加入验收单，并从草稿定位到验收单。
     await page.click('[data-action="add-acceptance"]')
     await page.click('[data-cite="acceptance"]')
@@ -978,6 +1049,19 @@ async function takeScreenshots(browser, url) {
   return saved
 }
 
+/** 构建产物（页面、脚本、样式、图标）里不应留有旧品牌名、律所措辞或个人姓名。 */
+function checkBundle(group) {
+  const files = [
+    'index.html',
+    'favicon.svg',
+    ...readdirSync(path.join(distDir, 'assets')).map((name) => `assets/${name}`),
+  ]
+  const leftovers = files.flatMap((file) => findRetired(readFileSync(path.join(distDir, file), 'utf8')).map((word) => `${file}：${word}`))
+  check(group, `构建产物的 ${files.length} 个文件里没有旧品牌名、律所措辞或个人姓名`, leftovers.length === 0, leftovers.join('；'))
+  const html = readFileSync(path.join(distDir, 'index.html'), 'utf8')
+  check(group, '关闭 JavaScript 时也能看到品牌名、口号和页面描述', html.includes(`<h1>${SPEC.title}</h1>`) && html.includes('各行各业'), html.slice(html.indexOf('<noscript>'), html.indexOf('</noscript>')).replace(/\s+/g, ' ').slice(0, 160))
+}
+
 /** 已部署站点的线上检查：能不能直接打开、静态文件的缓存、基本的安全响应头。 */
 async function checkDeployment(url, group) {
   const response = await fetch(url, { redirect: 'manual' })
@@ -990,11 +1074,17 @@ async function checkDeployment(url, group) {
 
   const assets = [...html.matchAll(/(?:src|href)="([^"]*assets\/[^"]+)"/g)].map((match) => new URL(match[1], url).href)
   const caches = []
+  const leftovers = findRetired(html).map((word) => `index.html：${word}`)
   for (const asset of assets) {
     const assetResponse = await fetch(asset)
-    caches.push({ file: asset.split('/').pop(), status: assetResponse.status, cache: assetResponse.headers.get('cache-control') ?? '' })
+    const file = asset.split('/').pop()
+    caches.push({ file, status: assetResponse.status, cache: assetResponse.headers.get('cache-control') ?? '' })
+    leftovers.push(...findRetired(await assetResponse.text()).map((word) => `${file}：${word}`))
   }
   check(group, `带哈希的 ${assets.length} 个脚本和样式文件都能取到，并标记为可长期缓存`, assets.length >= 2 && caches.every((item) => item.status === 200 && item.cache.includes('immutable')), show(caches))
+
+  check(group, '线上的页面、脚本和样式里没有旧品牌名、律所措辞或个人姓名', leftovers.length === 0, leftovers.join('；'))
+  check(group, `线上页面标题为「${SPEC.title}」`, html.includes(`<title>${SPEC.title}</title>`), html.match(/<title>[^<]*<\/title>/)?.[0] ?? '')
 
   const robots = header('x-robots-tag')
   console.log(`  · 搜索引擎收录：${robots.includes('noindex') ? '响应头带 noindex，不会被收录' : '没有 noindex，可以被搜索引擎收录'}`)
@@ -1077,6 +1167,9 @@ async function run({ mainUrl, altUrl, live }) {
     if (live) {
       section('【线上】部署检查')
       await checkDeployment(mainUrl, '线上·部署')
+    } else {
+      section('【构建产物】品牌与措辞')
+      checkBundle('构建产物')
     }
 
     for (const [mode, viewport] of Object.entries(VIEWPORTS)) {

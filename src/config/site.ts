@@ -1,17 +1,19 @@
 /**
  * 站点集中配置。
  *
- * 对外品牌名、Logo 路径、联系邮箱、项目状态、注册主体与备案号都只在这里改。
- * 页眉、页脚、合作区、浏览器标题和页面描述会跟着变化，不需要动组件。
+ * 对外品牌名、品牌口号、Logo 路径、联系邮箱、项目状态、注册主体与备案号都只在这里改。
+ * 页眉、首屏、页脚、合作区、浏览器标题和页面描述会跟着变化，不需要动组件。
  *
  * 这个文件同时被 vite.config.ts 读取（用来写入 <title> 和页面描述），
  * 所以这里只放纯数据，不要引用浏览器或 Vite 的运行时对象。
  */
 
 export interface SiteConfig {
-  /** 对外品牌名。目前使用项目名。 */
+  /** 对外品牌名。 */
   brandName: string
-  /** 品牌一句话定位，用在页脚和浏览器标题。 */
+  /** 品牌口号（英文），显示在首屏、团队区、页脚和浏览器标题。 */
+  slogan: string
+  /** 一句话定位（中文），用在页脚。 */
   tagline: string
   /** 浏览器标题。 */
   pageTitle: string
@@ -20,11 +22,11 @@ export interface SiteConfig {
   logo: {
     /**
      * Logo 图片路径，相对 public/ 目录，例如 'brand/logo.svg'。
-     * 留空时页眉显示「知序科技」文字标。
+     * 留空时页眉显示品牌名文字标。
      */
     src: string
     /**
-     * 图片里是否已经带有「知序科技」四个字。
+     * 图片里是否已经带有品牌名文字。
      * false：图片只是图形标志，右侧会再排一个文字标。
      * true：只显示图片。
      */
@@ -48,15 +50,17 @@ export interface SiteConfig {
   }
 }
 
-const brandName = '知序科技'
+const brandName = 'Damox'
+const slogan = 'Intelligent in your hand'
 const tagline = '行业专用小模型与本地工作台'
 
 export const siteConfig: SiteConfig = {
   brandName,
+  slogan,
   tagline,
-  pageTitle: `${brandName}｜${tagline}`,
+  pageTitle: `${brandName}｜${slogan}`,
   pageDescription:
-    '知序科技面向专业团队开发可在客户设备上运行的行业小模型。首个拟共建项目是税务案件工作台，聚焦税务问询答复中的材料整理、证据核对和律师复核。',
+    'Damox 为各行各业的专业团队开发可在自有设备上运行的行业小模型与本地工作台：帮团队找到支持结论的材料，看清还缺哪一份依据，最后由人确认。项目处于共建规划阶段。',
   logo: {
     src: '',
     includesWordmark: false,

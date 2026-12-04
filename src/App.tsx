@@ -5,6 +5,7 @@ import { Footer } from './components/Footer.tsx'
 import { Header } from './components/Header.tsx'
 import { Hero } from './components/Hero.tsx'
 import { Research } from './components/Research.tsx'
+import { Scenarios } from './components/Scenarios.tsx'
 import { Services } from './components/Services.tsx'
 import { Team } from './components/Team.tsx'
 import { nav } from './content/copy.ts'
@@ -26,6 +27,7 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <Hero />
         <DemoSection />
+        <Scenarios />
         <Services />
         <Research />
         <Team />

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { documentOrder, documents, issueOrder, issues, sourceLabel, type IssueView } from './demo.ts'
 
-/** 规格里给定的四份模拟文件：出处与固定摘录。 */
+/** 演示用的四份虚构材料：出处与固定摘录。这里单独写一份，和数据文件互相核对。 */
 const specified = [
   ['服务合同 · 第 4 页', '乙方提供系统实施咨询服务，服务费 80,000 元。'],
   ['银行流水 · 第 2 页', '4 月 12 日向乙方支付 80,000 元，摘要为咨询服务费。'],
-  ['客户说明邮件 · 第 1 页', '客户称款项于 4 月 10 日付出，项目已经交付。'],
+  ['经办人说明邮件 · 第 1 页', '经办人称款项于 4 月 10 日付出，项目已经交付。'],
   ['验收单 · 第 1 页', '项目于 4 月 18 日完成交付，双方代表已签收。'],
 ]
 
@@ -20,7 +20,7 @@ function factsIn(text: string): string[] {
 }
 
 describe('模拟文件', () => {
-  it('出处、页码和摘录与规格一致', () => {
+  it('出处、页码和摘录与预期一致', () => {
     const actual = documentOrder.map((id) => [sourceLabel(documents[id]), documents[id].excerpt])
     expect(actual).toEqual(specified)
   })

@@ -3,7 +3,7 @@ import './Research.css'
 
 export function Research() {
   return (
-    <section className="section" id="research" aria-labelledby="research-title">
+    <section className="section section--tint" id="research" aria-labelledby="research-title">
       <div className="container split">
         <header className="split__head">
           <p className="eyebrow">{research.eyebrow}</p>

@@ -20,7 +20,7 @@ import './HeroPreview.css'
 export function HeroPreview() {
   const issue = issues[initialDemoState.issueId]
   const view = selectView(initialDemoState)
-  // 预览里展示支持答复的材料；客户陈述以批注的形式出现。
+  // 预览里展示支持结论的材料；经办人陈述以批注的形式出现。
   const supporting = view.evidence.filter((use) => use.role === 'support')
   const [primary, ...others] = supporting
 

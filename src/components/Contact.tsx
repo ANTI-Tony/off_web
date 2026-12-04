@@ -49,7 +49,8 @@ export function Contact() {
   const { form, summary: summaryLabels, email: emailText } = contact
   const email = siteConfig.contactEmail.trim()
 
-  const [businessType, setBusinessType] = useState<string>(form.businessType.options[0] ?? '')
+  // 行业默认不选：访客来自哪个行业不替他猜，没选时摘要里写「尚未选择」。
+  const [industry, setIndustry] = useState('')
   const [environments, setEnvironments] = useState<string[]>([])
   const [goal, setGoal] = useState('')
 
@@ -60,7 +61,7 @@ export function Contact() {
   const ids = useId()
 
   const summary = buildSummary(
-    { businessType, environments, goal },
+    { industry, environments, goal },
     { ...summaryLabels, footer: summaryLabels.footer(siteConfig.brandName) },
   )
 
@@ -71,7 +72,7 @@ export function Contact() {
       summaryCopy.reset()
     }
   }
-  const changeBusinessType = edit(setBusinessType)
+  const changeIndustry = edit(setIndustry)
   const changeEnvironments = edit(setEnvironments)
   const changeGoal = edit(setGoal)
 
@@ -100,7 +101,7 @@ export function Contact() {
   }
 
   return (
-    <section className="section contact" id="contact" aria-labelledby="contact-title">
+    <section className="section section--tint contact" id="contact" aria-labelledby="contact-title">
       <div className="container split">
         <header className="split__head">
           <p className="eyebrow">{contact.eyebrow}</p>
@@ -122,7 +123,7 @@ export function Contact() {
                 </button>
                 <a
                   className="btn btn--primary btn--sm"
-                  href={buildMailto(email, emailText.subject(businessType), summary)}
+                  href={buildMailto(email, emailText.subject(industry), summary)}
                 >
                   <IconMail />
                   {emailText.openDraft}
@@ -141,16 +142,16 @@ export function Contact() {
           <h3 className="pilot__title">{form.title}</h3>
 
           <fieldset className="pilot__group">
-            <legend className="pilot__legend">{form.businessType.legend}</legend>
+            <legend className="pilot__legend">{form.industry.legend}</legend>
             <div className="choices choices--grid">
-              {form.businessType.options.map((option) => (
+              {form.industry.options.map((option) => (
                 <label className="choice" key={option}>
                   <input
                     type="radio"
-                    name={`${ids}-business`}
+                    name={`${ids}-industry`}
                     value={option}
-                    checked={businessType === option}
-                    onChange={() => changeBusinessType(option)}
+                    checked={industry === option}
+                    onChange={() => changeIndustry(option)}
                   />
                   <span>{option}</span>
                 </label>
@@ -217,14 +218,15 @@ export function Contact() {
               {summaryCopy.labelCopied ? form.copied : form.copy}
             </button>
             <p className="pilot__status" role="status" aria-live="polite" data-copy-state={summaryCopy.state}>
-              {summaryCopy.state === 'copied' && (email ? form.copiedDetailWithEmail : form.copiedDetail)}
+              {summaryCopy.state === 'copied' &&
+                (email ? form.copiedDetailWithEmail : form.copiedDetail(siteConfig.brandName))}
               {summaryCopy.state === 'failed' && form.copyFailed}
             </p>
           </div>
 
           <p className="pilot__note">
             {contact.privacyNote}
-            {!email && form.channelNote}
+            {!email && form.channelNote(siteConfig.brandName)}
           </p>
         </form>
       </div>

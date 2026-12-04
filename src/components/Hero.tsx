@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import { siteConfig } from '../config/site.ts'
 import { hero } from '../content/copy.ts'
 import { useMediaQuery } from '../hooks/useMediaQuery.ts'
+import { latinLang } from '../lib/typography.ts'
 import { HeroPreview } from './HeroPreview.tsx'
 import { IconArrowDown } from './icons.tsx'
 import './Hero.css'
@@ -20,7 +21,9 @@ export function Hero() {
         <div className="hero__text">
           <p className="hero__eyebrow">
             <span className="tag tag--status">{siteConfig.projectStatus}</span>
-            <span>{hero.eyebrow}</span>
+            <span className="hero__slogan" lang={latinLang(siteConfig.slogan)}>
+              {siteConfig.slogan}
+            </span>
           </p>
           <h1 className="hero__title" id="hero-title">
             {hero.titleParts.map((part, index) => (

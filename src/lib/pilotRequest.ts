@@ -3,16 +3,18 @@
  */
 
 export interface PilotRequest {
-  businessType: string
+  /** 所在行业。还没选时是空字符串。 */
+  industry: string
   environments: string[]
   goal: string
 }
 
 export interface SummaryLabels {
   heading: string
-  businessType: string
+  industry: string
   environments: string
   goal: string
+  emptyIndustry: string
   emptyEnvironments: string
   emptyGoal: string
   footer: string
@@ -30,7 +32,7 @@ export function buildSummary(request: PilotRequest, labels: SummaryLabels): stri
     : labels.emptyEnvironments
   return [
     labels.heading,
-    `${labels.businessType}：${request.businessType}`,
+    `${labels.industry}：${request.industry || labels.emptyIndustry}`,
     `${labels.environments}：${environments}`,
     `${labels.goal}：${goal || labels.emptyGoal}`,
     labels.footer,

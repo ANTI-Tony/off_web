@@ -12,7 +12,7 @@ import { MaterialList } from './MaterialList.tsx'
 import './CaseDemo.css'
 
 /**
- * 案件核对演示：问询事项 / 原始材料 / 答复草稿。
+ * 材料核对演示：核对事项 / 原始材料 / 结论草稿。
  *
  * 数据全部内置在 src/content/demo.ts，状态逻辑在 src/demo/state.ts。
  * 不需要账号、文件上传、推理接口或后端。

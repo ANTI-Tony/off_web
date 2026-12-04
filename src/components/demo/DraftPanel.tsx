@@ -25,7 +25,7 @@ const statusIcons: Record<StatusKind, () => JSX.Element> = {
   conflict: IconAlert,
 }
 
-/** 第三栏：答复草稿、引用列表和尚缺的信息。 */
+/** 第三栏：结论草稿、引用列表和尚缺的信息。 */
 export function DraftPanel({ view, locatedDocId, onLocate }: DraftPanelProps) {
   const StatusIcon = statusIcons[view.status.kind]
 

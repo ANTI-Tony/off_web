@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { splitByHighlights } from './highlight.ts'
 import { buildMailto, buildSummary, normalizeGoal, type SummaryLabels } from './pilotRequest.ts'
+import { latinLang } from './typography.ts'
 
 describe('splitByHighlights', () => {
   const text = '4 月 12 日向乙方支付 80,000 元，摘要为咨询服务费。'
@@ -28,9 +29,10 @@ describe('splitByHighlights', () => {
 
 const labels: SummaryLabels = {
   heading: '【试点需求摘要】',
-  businessType: '业务类型',
+  industry: '所在行业',
   environments: '部署环境',
   goal: '一句目标',
+  emptyIndustry: '尚未选择',
   emptyEnvironments: '尚未确定',
   emptyGoal: '（未填写）',
   footer: '—— 结尾',
@@ -39,18 +41,19 @@ const labels: SummaryLabels = {
 describe('buildSummary', () => {
   it('把三项内容拼成固定格式', () => {
     const summary = buildSummary(
-      { businessType: '税务问询答复', environments: ['律师电脑', '所内服务器'], goal: '少翻材料' },
+      { industry: '制造与供应链', environments: ['办公电脑', '内部服务器'], goal: '少翻材料' },
       labels,
     )
     expect(summary).toBe(
-      ['【试点需求摘要】', '业务类型：税务问询答复', '部署环境：律师电脑、所内服务器', '一句目标：少翻材料', '—— 结尾'].join(
+      ['【试点需求摘要】', '所在行业：制造与供应链', '部署环境：办公电脑、内部服务器', '一句目标：少翻材料', '—— 结尾'].join(
         '\n',
       ),
     )
   })
 
-  it('没选环境、没写目标时给出明确的占位文字', () => {
-    const summary = buildSummary({ businessType: '税务问询答复', environments: [], goal: '   ' }, labels)
+  it('没选行业、没选环境、没写目标时给出明确的占位文字', () => {
+    const summary = buildSummary({ industry: '', environments: [], goal: '   ' }, labels)
+    expect(summary).toContain('所在行业：尚未选择')
     expect(summary).toContain('部署环境：尚未确定')
     expect(summary).toContain('一句目标：（未填写）')
   })
@@ -62,11 +65,24 @@ describe('buildSummary', () => {
 
 describe('buildMailto', () => {
   it('主题和正文经过编码，换行使用 CRLF', () => {
-    const href = buildMailto('pilot@example.com', '试点需求：税务问询答复', '第一行\n第二行')
+    const href = buildMailto('pilot@example.com', '试点需求：制造与供应链', '第一行\n第二行')
     expect(href.startsWith('mailto:pilot@example.com?subject=')).toBe(true)
     const params = new URLSearchParams(href.slice(href.indexOf('?') + 1))
-    expect(params.get('subject')).toBe('试点需求：税务问询答复')
+    expect(params.get('subject')).toBe('试点需求：制造与供应链')
     expect(params.get('body')).toBe('第一行\r\n第二行')
     expect(href).not.toContain(' ')
+  })
+})
+
+describe('latinLang', () => {
+  it('英文品牌名和口号标为英文', () => {
+    expect(latinLang('Damox')).toBe('en')
+    expect(latinLang('Intelligent in your hand')).toBe('en')
+  })
+
+  it('含中文的文字不加语言标记', () => {
+    expect(latinLang('行业专用小模型与本地工作台')).toBeUndefined()
+    expect(latinLang('Damox 官网')).toBeUndefined()
+    expect(latinLang('')).toBeUndefined()
   })
 })

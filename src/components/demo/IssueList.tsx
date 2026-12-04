@@ -7,7 +7,7 @@ interface IssueListProps {
   onSelect: (issueId: IssueId) => void
 }
 
-/** 第一栏：问询事项。当前事项除了底色，还有「当前查看」四个字。 */
+/** 第一栏：核对事项。当前事项除了底色，还有「当前查看」四个字。 */
 export function IssueList({ issueId, acceptanceAdded, onSelect }: IssueListProps) {
   return (
     <ul className="issues">

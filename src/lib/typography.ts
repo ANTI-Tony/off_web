@@ -40,3 +40,11 @@ export function trailingUnit(text: string): string {
 export function leadingPunctuation(text: string): string {
   return text.match(/^[，。、；：！？）」』”’]+/)?.[0] ?? ''
 }
+
+/**
+ * 纯拉丁字母的文字（英文品牌名、口号）标成英文，读屏软件才会按英文来读。
+ * 用法：<span lang={latinLang(text)}>。中文内容返回 undefined，不加 lang。
+ */
+export function latinLang(text: string): 'en' | undefined {
+  return /^[\x20-\x7e]+$/.test(text) ? 'en' : undefined
+}

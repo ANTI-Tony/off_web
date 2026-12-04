@@ -4,7 +4,7 @@ import './Services.css'
 
 export function Services() {
   return (
-    <section className="section section--tint" id="services" aria-labelledby="services-title">
+    <section className="section" id="services" aria-labelledby="services-title">
       <div className="container">
         <header className="section__head">
           <p className="eyebrow">

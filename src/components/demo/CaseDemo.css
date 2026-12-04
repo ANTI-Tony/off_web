@@ -7,7 +7,7 @@
   box-shadow: var(--shadow-2);
 }
 
-/* 手机：标注和重置按钮一行，案件标题另起一行。宽屏：三者排成一行。 */
+/* 手机：标注和重置按钮一行，示例标题另起一行。宽屏：三者排成一行。 */
 .demo__bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

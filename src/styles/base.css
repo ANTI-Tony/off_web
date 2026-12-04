@@ -323,6 +323,16 @@ main:focus-visible {
   color: var(--c-ink-2);
 }
 
+/* 说明性的段落：尽量不让最后一行只剩一两个字。不支持的浏览器照常换行。 */
+.section__lead,
+.hero__lead,
+.hero__note,
+.about__text,
+.scenarios__note,
+.services__note {
+  text-wrap: pretty;
+}
+
 /* 左侧标题、右侧内容的两栏布局。研究、团队、合作三个区块共用。 */
 .split {
   display: grid;

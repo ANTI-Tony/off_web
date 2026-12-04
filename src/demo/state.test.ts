@@ -21,19 +21,19 @@ const citedIds = (state: DemoState): DocId[] => selectView(state).evidence.map((
 const visibleIds = (state: DemoState): DocId[] => selectDocuments(state).map((doc) => doc.id)
 
 describe('初始状态', () => {
-  it('默认选中事项 A，案卷里有三份材料', () => {
+  it('默认选中事项 A，共有三份材料', () => {
     expect(initialDemoState.issueId).toBe('A')
     expect(visibleIds(initialDemoState)).toEqual(['contract', 'bank', 'email'])
     expect(isInitialState(initialDemoState)).toBe(true)
   })
 
-  it('事项 A 的草稿与规格一字不差', () => {
+  it('事项 A 的草稿与预期一字不差', () => {
     expect(draftPlainText(selectView(initialDemoState))).toBe(
-      '合同约定系统实施咨询服务，流水记载支付 80,000 元。现有材料中，交付情况仅见客户陈述，待补验收记录。',
+      '合同约定系统实施咨询服务，流水记载支付 80,000 元。现有材料中，交付情况仅见经办人陈述，待补验收记录。',
     )
   })
 
-  it('事项 A 以合同和流水为支持材料，客户邮件只算陈述', () => {
+  it('事项 A 以合同和流水为支持材料，经办人邮件只算陈述', () => {
     const view = selectView(initialDemoState)
     const supporting = view.evidence.filter((use) => use.role === 'support').map((use) => use.docId)
     expect(supporting).toEqual(['contract', 'bank'])
@@ -100,10 +100,10 @@ describe('加入示例验收单', () => {
     expect(visibleIds(added)).toEqual(['contract', 'bank', 'email', 'acceptance'])
   })
 
-  it('事项 A 的交付情况和引用更新，状态变为待律师复核', () => {
+  it('事项 A 的交付情况和引用更新，状态变为待人工复核', () => {
     const view = selectView(added)
     expect(citedIds(added)).toEqual(['contract', 'bank', 'acceptance'])
-    expect(view.status.label).toBe('待律师复核')
+    expect(view.status.label).toBe('待人工复核')
     expect(view.gaps).toEqual([])
     expect(draftPlainText(view)).toBe(
       '合同约定系统实施咨询服务，流水记载支付 80,000 元。验收单记载项目于 4 月 18 日完成交付，双方代表已签收。',
@@ -142,7 +142,7 @@ describe('加入示例验收单', () => {
     expect(state.notice.text).toBe(notices.acceptanceAddedB)
   })
 
-  it('定位在客户邮件上时加入验收单，定位随引用一起取消', () => {
+  it('定位在经办人邮件上时加入验收单，定位随引用一起取消', () => {
     const state = run([{ type: 'locate', docId: 'email' }, { type: 'addAcceptance' }])
     expect(state.locatedDocId).toBeNull()
   })

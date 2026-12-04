@@ -1,18 +1,22 @@
 import { siteConfig } from '../config/site.ts'
 import { publicUrl } from '../lib/dom.ts'
+import { latinLang } from '../lib/typography.ts'
 
 /**
  * 品牌标志。
  *
  * 替换位：在 src/config/site.ts 里填 logo.src（图片放在 public/ 下）后，
- * 这里会自动改用图片。没有图片时显示「知序科技」文字标。
+ * 这里会自动改用图片。没有图片时显示品牌名文字标。
  */
 export function Logo() {
   const { brandName, logo } = siteConfig
+  const wordmark = (
+    <span className="logo__text" lang={latinLang(brandName)}>
+      {brandName}
+    </span>
+  )
 
-  if (!logo.src) {
-    return <span className="logo__text">{brandName}</span>
-  }
+  if (!logo.src) return wordmark
 
   return (
     <>
@@ -23,7 +27,7 @@ export function Logo() {
         alt={logo.includesWordmark ? brandName : ''}
         decoding="async"
       />
-      {!logo.includesWordmark && <span className="logo__text">{brandName}</span>}
+      {!logo.includesWordmark && wordmark}
     </>
   )
 }

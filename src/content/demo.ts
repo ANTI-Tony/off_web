@@ -1,5 +1,7 @@
 /**
- * 产品演示的全部数据：虚构材料、问询事项、答复草稿。
+ * 产品演示的全部数据：虚构材料、核对事项、结论草稿。
+ *
+ * 示例选的是各行业都会遇到的一件事：核对一笔服务费付款。
  *
  * 演示只在浏览器里运行，不读文件、不调用任何接口。
  * 草稿里的页码不手写，统一从材料的 page 字段生成；
@@ -17,7 +19,7 @@ export interface DemoDocument {
   page: number
   /** 固定摘录。 */
   excerpt: string
-  /** 只在点击「加入示例验收单」后才出现在案卷里。 */
+  /** 只在点击「加入示例验收单」后才出现在材料清单里。 */
   supplemental?: boolean
 }
 
@@ -39,9 +41,9 @@ export const documents: Record<DocId, DemoDocument> = {
   email: {
     id: 'email',
     no: 3,
-    title: '客户说明邮件',
+    title: '经办人说明邮件',
     page: 1,
-    excerpt: '客户称款项于 4 月 10 日付出，项目已经交付。',
+    excerpt: '经办人称款项于 4 月 10 日付出，项目已经交付。',
   },
   acceptance: {
     id: 'acceptance',
@@ -53,7 +55,7 @@ export const documents: Record<DocId, DemoDocument> = {
   },
 }
 
-/** 材料在案卷里的固定顺序。 */
+/** 材料在清单里的固定顺序。 */
 export const documentOrder: readonly DocId[] = ['contract', 'bank', 'email', 'acceptance']
 
 /** 「服务合同 · 第 4 页」这样的出处写法，页码始终取自材料数据。 */
@@ -63,14 +65,14 @@ export function sourceLabel(doc: DemoDocument): string {
 
 /**
  * 一份材料在某个事项里的角色。
- * support：支持答复的材料；statement：只是当事人的陈述，还需要其他材料佐证。
+ * support：支持结论的材料；statement：只是经办人的陈述，还需要其他材料佐证。
  * 没有出现在事项 evidence 里的材料，一律显示为「本事项未引用」。
  */
 export type EvidenceRole = 'support' | 'statement'
 
 export const roleLabels: Record<EvidenceRole | 'unused', string> = {
   support: '支持材料',
-  statement: '客户陈述',
+  statement: '经办人陈述',
   unused: '本事项未引用',
 }
 
@@ -93,7 +95,7 @@ export type StatusKind = 'gap' | 'review' | 'conflict'
 
 export interface ComparisonRow {
   docId: DocId
-  /** 这个日期的性质，例如「客户陈述」。 */
+  /** 这个日期的性质，例如「经办人陈述」。 */
   nature: string
   value: string
 }
@@ -123,7 +125,7 @@ export interface DemoIssue {
   id: IssueId
   label: string
   question: string
-  /** 案卷只有前三份材料时的视图。 */
+  /** 只有前三份材料时的视图。 */
   base: IssueView
   /** 加入示例验收单之后的视图。 */
   withAcceptance: IssueView
@@ -147,13 +149,13 @@ const paymentDateView: IssueView = {
   status: {
     kind: 'conflict',
     label: '日期待核对',
-    detail: '客户陈述与流水记载的付款日期不一致',
+    detail: '经办人陈述与流水记载的付款日期不一致',
   },
   evidence: [
     {
       docId: 'email',
       role: 'statement',
-      purpose: '客户陈述的付款日期',
+      purpose: '经办人陈述的付款日期',
       highlights: ['4 月 10 日'],
     },
     {
@@ -164,18 +166,18 @@ const paymentDateView: IssueView = {
     },
   ],
   draft: [
-    { text: '客户说明称款项于 4 月 10 日付出', cite: 'email' },
+    { text: '经办人说明称款项于 4 月 10 日付出', cite: 'email' },
     { text: '，银行流水记载 4 月 12 日支付', cite: 'bank' },
-    { text: '。两个日期不一致，待核对后再答复。' },
+    { text: '。两个日期不一致，待核对后再下结论。' },
   ],
   comparison: {
     caption: '付款日期对照',
     rows: [
-      { docId: 'email', nature: '客户陈述', value: '4 月 10 日' },
+      { docId: 'email', nature: '经办人陈述', value: '4 月 10 日' },
       { docId: 'bank', nature: '流水记载', value: '4 月 12 日' },
     ],
   },
-  gaps: ['实际付款日期：需向客户核对以哪一个日期为准。'],
+  gaps: ['实际付款日期：需向经办人核对以哪一个日期为准。'],
 }
 
 export const issues: Record<IssueId, DemoIssue> = {
@@ -187,7 +189,7 @@ export const issues: Record<IssueId, DemoIssue> = {
       status: {
         kind: 'gap',
         label: '待补验收记录',
-        detail: '交付情况目前只有客户陈述',
+        detail: '交付情况目前只有经办人陈述',
       },
       evidence: [
         contractForService,
@@ -195,22 +197,22 @@ export const issues: Record<IssueId, DemoIssue> = {
         {
           docId: 'email',
           role: 'statement',
-          purpose: '交付情况，仅为客户陈述',
+          purpose: '交付情况，仅为经办人陈述',
           highlights: ['项目已经交付'],
         },
       ],
       draft: [
         { text: '合同约定系统实施咨询服务', cite: 'contract' },
         { text: '，流水记载支付 80,000 元', cite: 'bank' },
-        { text: '。现有材料中，交付情况仅见客户陈述', cite: 'email' },
+        { text: '。现有材料中，交付情况仅见经办人陈述', cite: 'email' },
         { text: '，待补验收记录。' },
       ],
-      gaps: ['验收记录：交付情况仅见客户陈述，还没有双方签收的验收材料。'],
+      gaps: ['验收记录：交付情况仅见经办人陈述，还没有双方签收的验收材料。'],
     },
     withAcceptance: {
       status: {
         kind: 'review',
-        label: '待律师复核',
+        label: '待人工复核',
         detail: '交付情况已有验收单支持',
       },
       evidence: [
@@ -230,7 +232,7 @@ export const issues: Record<IssueId, DemoIssue> = {
         { text: '。' },
       ],
       gaps: [],
-      note: '交付情况改由验收单支持，草稿等待律师复核。',
+      note: '交付情况改由验收单支持，草稿等待人工复核。',
     },
   },
   B: {
@@ -249,12 +251,12 @@ export const issueOrder: readonly IssueId[] = ['A', 'B']
 
 /** 演示界面上的固定文字。 */
 export const demoText = {
-  frameLabel: '税务案件工作台演示',
-  caseTitle: '示例案件：一笔咨询服务费付款的税务问询',
+  frameLabel: '材料核对演示',
+  caseTitle: '示例任务：核对一笔咨询服务费付款',
   columns: {
-    issues: '问询事项',
+    issues: '核对事项',
     materials: '原始材料',
-    draft: '答复草稿',
+    draft: '结论草稿',
   },
   materialCount: (n: number) => `共 ${n} 份`,
   materialNo: (n: number) => `材料 ${n}`,
@@ -268,7 +270,7 @@ export const demoText = {
   locateAction: '定位原文',
   gaps: '尚缺的信息',
   noGaps: '本事项暂无待补材料。',
-  disclaimer: '示例草稿。实际使用时，答复需经律师确认。',
+  disclaimer: '示例草稿。实际使用时，结论需经人工确认。',
   comparisonHeaders: { source: '出处', nature: '性质', value: '日期' },
   supplement: {
     pendingTitle: '可补充的验收单 · 第 1 页',
@@ -287,7 +289,7 @@ export const demoText = {
 export const notices = {
   issueSelected: (issue: DemoIssue) => `已切换到${issue.label}：${issue.question}`,
   issueAlreadySelected: (issue: DemoIssue) => `正在查看${issue.label}。`,
-  acceptanceAddedA: '已加入示例验收单，材料增至 4 份。交付情况已更新，草稿待律师复核。',
+  acceptanceAddedA: '已加入示例验收单，材料增至 4 份。交付情况已更新，草稿待人工复核。',
   acceptanceAddedB: '已加入示例验收单，材料增至 4 份。付款日期的冲突不受影响，仍待核对。',
   acceptanceAlreadyAdded: '示例验收单已在材料中，没有重复添加。',
   located: (doc: DemoDocument) => `已定位到材料 ${doc.no}：${sourceLabel(doc)}。`,

@@ -37,6 +37,13 @@
   font-weight: 600;
 }
 
+.hero__slogan {
+  color: var(--c-teal);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
 /* 标题分成两个词组，窄屏只在词组之间换行，不会把「工作。」单独甩到下一行。 */
 .hero__title {
   font-size: clamp(1.875rem, 8.6vw, 2.75rem);

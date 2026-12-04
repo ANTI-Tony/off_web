@@ -58,7 +58,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         return withNotice(state, notices.acceptanceAlreadyAdded)
       }
       const next = { ...state, acceptanceAdded: true }
-      // 加入验收单后，事项 A 不再引用客户邮件；如果此前定位在一份不再被引用的材料上，取消定位。
+      // 加入验收单后，事项 A 不再引用经办人邮件；如果此前定位在一份不再被引用的材料上，取消定位。
       const stillCited = selectView(next).evidence.some((use) => use.docId === state.locatedDocId)
       return withNotice(
         { ...next, locatedDocId: stillCited ? state.locatedDocId : null },
@@ -78,18 +78,18 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
   }
 }
 
-/** 当前事项在当前案卷状态下的视图。 */
+/** 当前事项在当前材料状态下的视图。 */
 export function selectView(state: Pick<DemoState, 'issueId' | 'acceptanceAdded'>): IssueView {
   const issue = issues[state.issueId]
   return state.acceptanceAdded ? issue.withAcceptance : issue.base
 }
 
-/** 某个事项在当前案卷状态下的状态文字，用在事项列表里。 */
+/** 某个事项在当前材料状态下的状态文字，用在事项列表里。 */
 export function selectIssueStatus(issueId: IssueId, acceptanceAdded: boolean): IssueView['status'] {
   return selectView({ issueId, acceptanceAdded }).status
 }
 
-/** 案卷里当前可见的材料：前三份固定，验收单加入后才出现。 */
+/** 当前可见的材料：前三份固定，验收单加入后才出现。 */
 export function selectDocuments(state: Pick<DemoState, 'acceptanceAdded'>): DemoDocument[] {
   return documentOrder
     .map((id) => documents[id])

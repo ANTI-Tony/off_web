@@ -98,7 +98,7 @@
   gap: 0.5rem;
 }
 
-/* 业务类型：两列等宽，四个选项排成整齐的两行。 */
+/* 所在行业：两列等宽，六个选项排成整齐的三行。 */
 .choices--grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
