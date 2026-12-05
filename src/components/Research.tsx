@@ -8,9 +8,9 @@ export function Research() {
       <div className="container split">
         <header className="section__head split__head" data-reveal>
           <p className="eyebrow">{research.eyebrow}</p>
-          <h2 className="section__title" id="research-title">
+          <h1 className="section__title" id="research-title">
             {research.title}
-          </h2>
+          </h1>
           <p className="section__lead">{research.lead}</p>
         </header>
 
@@ -21,7 +21,7 @@ export function Research() {
                 {String(index + 1).padStart(2, '0')}
               </span>
               <div>
-                <h3 className="topic__title">{item.title}</h3>
+                <h2 className="topic__title">{item.title}</h2>
                 <p className="topic__body">{item.body}</p>
               </div>
             </li>

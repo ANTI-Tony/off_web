@@ -6,20 +6,22 @@
  * 试点周期、节时目标这类数字如果将来要写，必须标注为拟议方案。
  */
 
+import type { PageId } from '../lib/routes.ts'
+
 export interface NavLink {
-  id: string
+  /** 指向哪个页面，地址见 src/lib/routes.ts。 */
+  page: PageId
   label: string
 }
 
 export const nav = {
   links: [
-    { id: 'demo', label: '产品演示' },
-    { id: 'scenarios', label: '适用场景' },
-    { id: 'services', label: '共建服务' },
-    { id: 'research', label: '技术与研究' },
-    { id: 'team', label: '团队' },
+    { page: 'scenarios', label: '适用场景' },
+    { page: 'services', label: '共建服务' },
+    { page: 'research', label: '技术与研究' },
+    { page: 'about', label: '关于我们' },
   ] satisfies NavLink[],
-  cta: { id: 'contact', label: '洽谈试点' } satisfies NavLink,
+  cta: { page: 'contact', label: '洽谈试点' } satisfies NavLink,
   ariaLabel: '主导航',
   homeLabel: '回到首页',
   skipToContent: '跳到主要内容',
@@ -27,21 +29,27 @@ export const nav = {
   menuClose: '收起',
 }
 
-/** 导航高亮用到的区块顺序。 */
-export const sectionIds: readonly string[] = ['demo', 'scenarios', 'services', 'research', 'team', 'contact']
+/** 各页在浏览器标签上的名字；首页用 src/config/site.ts 里的 pageTitle。 */
+export const pageNames: Record<Exclude<PageId, 'home'>, string> = {
+  scenarios: '适用场景',
+  services: '共建服务',
+  research: '技术与研究',
+  about: '关于我们',
+  contact: '洽谈试点',
+}
 
 export const hero = {
   /** 标题按词组分成两段，窄屏只会在两段之间换行。 */
   titleParts: ['把智能，', '握在自己手里。'],
   lead: '为各行各业的专业团队，开发在本地运行的行业小模型。',
-  primary: { label: '体验材料核对', target: 'demo' },
-  secondary: { label: '查看共建方案', target: 'services' },
+  primary: { label: '了解 Damox', page: 'about' } satisfies NavLink,
+  secondary: { label: '查看共建方案', page: 'services' } satisfies NavLink,
   /** 首屏画面（一把悬着的剑）的文字说明，给读屏软件和无法显示动画的情况用。 */
   visualLabel: '一把用细线悬着的剑，剑尖朝下。',
 }
 
 /**
- * 首屏往下的三段叙事，配合画面：剑悬着 → 拆成几个小模型 → 小模型连成网络。
+ * 首页首屏往下的三段叙事，配合画面：剑悬着 → 拆成几个小模型 → 小模型连成网络。
  * 事实部分只用已经确认的内容；「规划」二字不要去掉，这些能力还在共建规划中。
  */
 export const story = {
@@ -62,13 +70,6 @@ export const story = {
       body: '规划由电脑或内部服务器处理整批材料，手机负责查看与确认。资料不必离开本地，每个结论都能回到原始材料，最后由人确认。',
     },
   ],
-}
-
-export const demoSection = {
-  eyebrow: '产品演示',
-  title: '一个问题，对应哪些材料？',
-  lead: '选择一个事项，查看支持材料、尚缺的信息和待人工确认的结论。',
-  note: '演示使用虚构材料，在浏览器内运行，无需账号，也不上传文件。',
 }
 
 export const scenarios = {
@@ -133,15 +134,31 @@ export const research = {
   ],
 }
 
-export const team = {
-  eyebrow: '关于我们',
-  title: '团队',
-  /**
-   * 团队介绍：一段话，先说我们来自哪里，再说做这件事的目的。页面上连成一段。
-   */
-  origin: '我们是来自大模型研究与工程领域的团队，研究方向是大模型推理效率与计算分配，项目经历涵盖 OCR 文档处理和移动端开发。',
-  purpose: (brandName: string) =>
-    `创办 ${brandName} 的目的，是把智能交到使用者自己手里：让各行各业的团队在自己的设备上用上懂本行业的小模型，资料不必离开本地，每个结论都能回到原始材料，最后由人确认。`,
+/**
+ * 关于我们：公司自己写的一段话，原样使用，不要改写。
+ * 每一段由若干片段组成，strong 的片段在页面上加重显示。
+ */
+export const about = {
+  title: '关于我们',
+  paragraphs: (brandName: string): Array<Array<{ text: string; strong?: boolean }>> => [
+    [
+      {
+        text: `${brandName} 的名字源于达摩克利斯之剑。AGI 的达摩克利斯之剑始终悬在我们头顶。我们选择这个名字，是因为我们希望，模型的能力最终能握在每个人手里。`,
+      },
+    ],
+    [
+      { text: '我们的第一性原则很简单：' },
+      { text: '让每个人都能拥有自己的 AI 模型。', strong: true },
+      { text: '它能在你的设备上运行，按你的方式做事。你决定它可以读取哪些资料、替你完成哪些工作，也决定什么时候让它停下。' },
+    ],
+    [
+      {
+        text: `模型跑分衡量的是表现，商业竞赛关心的是输赢。我们更在意一个朴素的问题：当一个人真正需要这项能力时，他能不能把模型带走，用在自己的事情上？${brandName} 从一个个具体的任务做起，把专业能力做进足够小的模型，让更多人用得起、用得好，也握得住。`,
+      },
+    ],
+  ],
+  /** 落款：品牌名后面跟的那句话。 */
+  sign: '智能在你手中。',
 }
 
 export const contact = {
@@ -198,7 +215,6 @@ export const contact = {
 
 export const footer = {
   navLabel: '页脚导航',
-  demoDisclaimer: '官网演示使用虚构材料，不处理任何真实业务材料。',
   projectLine: (tagline: string, status: string) => `${tagline} · ${status}`,
   icpLink: 'https://beian.miit.gov.cn/',
 }

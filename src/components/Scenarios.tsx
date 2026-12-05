@@ -12,9 +12,9 @@ export function Scenarios() {
       <div className="container">
         <header className="section__head section__head--center" data-reveal>
           <p className="eyebrow">{scenarios.eyebrow}</p>
-          <h2 className="section__title" id="scenarios-title">
+          <h1 className="section__title" id="scenarios-title">
             {scenarios.title}
-          </h2>
+          </h1>
           <p className="section__lead">{scenarios.lead}</p>
         </header>
 
@@ -24,7 +24,7 @@ export function Scenarios() {
               <span className="scenario__no" aria-hidden="true">
                 {String(index + 1).padStart(2, '0')}
               </span>
-              <h3 className="scenario__name">{item.name}</h3>
+              <h2 className="scenario__name">{item.name}</h2>
               <p className="scenario__examples">
                 <span className="scenario__label">{scenarios.exampleLabel}</span>
                 <span>{item.examples}</span>

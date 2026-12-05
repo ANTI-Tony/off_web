@@ -39,7 +39,7 @@ function fontPreload(): Plugin {
           .filter((fileName) => /sora-[\w-]+\.woff2$/.test(fileName))
           .map((fileName) => ({
             tag: 'link',
-            attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `./${fileName}`, crossorigin: '' },
+            attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${fileName}`, crossorigin: '' },
             injectTo: 'head' as const,
           })),
     },
@@ -48,8 +48,8 @@ function fontPreload(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  // 相对路径：构建产物放在域名根目录或任意子目录下都能直接打开。
-  base: './',
+  // 站点分成几个页面（/about 这类地址），资源一律从域名根目录取。
+  base: '/',
   plugins: [react(), siteMeta(), fontPreload()],
   build: {
     // 首屏的三维场景（three.js）单独成一个文件，页面打开之后才去取，约 540 kB（压缩后约 136 kB）。

@@ -12,9 +12,9 @@ export function Services() {
             {services.eyebrow}
             <span className="tag tag--status">{services.proposalTag}</span>
           </p>
-          <h2 className="section__title" id="services-title">
+          <h1 className="section__title" id="services-title">
             {services.title}
-          </h2>
+          </h1>
           <p className="section__lead">{services.lead}</p>
         </header>
 
@@ -24,7 +24,7 @@ export function Services() {
               <span className="service__no" aria-hidden="true">
                 {String(index + 1).padStart(2, '0')}
               </span>
-              <h3 className="service__title">{item.title}</h3>
+              <h2 className="service__title">{item.title}</h2>
               <p className="service__body">{item.body}</p>
               <p className="service__deliverable">
                 <span className="service__deliverable-label">

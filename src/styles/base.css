@@ -117,6 +117,11 @@ main:focus-visible {
   outline: none;
 }
 
+/* 内容少的页面也撑满一屏，页脚不会浮到屏幕中间。 */
+main {
+  min-height: calc(100svh - var(--header-h));
+}
+
 .icon {
   flex: none;
   vertical-align: -0.125em;
@@ -284,12 +289,6 @@ main:focus-visible {
   border-radius: 50%;
   background: var(--c-white);
   content: '';
-}
-
-.tag--demo {
-  border-color: var(--c-amber-line);
-  background: var(--c-amber-bg);
-  color: var(--c-amber-ink);
 }
 
 /* ---------- 区块 ---------- */

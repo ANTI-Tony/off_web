@@ -116,11 +116,11 @@
 }
 
 /* 当前所在的区块：文字变白，后面加一个小圆点（不只靠颜色区分）。 */
-.site-nav__link[aria-current='true'] {
+.site-nav__link[aria-current='page'] {
   color: var(--c-white);
 }
 
-.site-nav__link[aria-current='true']::after {
+.site-nav__link[aria-current='page']::after {
   width: 5px;
   height: 5px;
   margin-left: 0.625rem;
@@ -166,7 +166,7 @@
     font-size: 0.9688rem;
   }
 
-  .site-nav__link[aria-current='true']::after {
+  .site-nav__link[aria-current='page']::after {
     position: absolute;
     bottom: 4px;
     left: 50%;

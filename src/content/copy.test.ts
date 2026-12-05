@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { siteConfig } from '../config/site.ts'
 import * as copy from './copy.ts'
-import * as demo from './demo.ts'
+import { pagePaths } from '../lib/routes.ts'
 
 /** 把一个模块里的全部文案（包括带参数的那些）拼成一段文字。 */
 function allText(value: unknown): string {
   if (typeof value === 'string') return value
   if (typeof value === 'function') {
-    // 文案里的函数只接收品牌名、状态这类字符串，或演示里的材料、事项。
+    // 文案里的函数只接收品牌名、状态这类字符串。
     try {
       return allText((value as (...args: unknown[]) => unknown)(siteConfig.brandName, siteConfig.projectStatus))
     } catch {
@@ -19,7 +19,7 @@ function allText(value: unknown): string {
   return ''
 }
 
-const siteText = [allText(siteConfig), allText(copy), allText(demo)].join('\n')
+const siteText = [allText(siteConfig), allText(copy)].join('\n')
 
 describe('品牌', () => {
   it('品牌名是 Damox，口号是 Intelligent in your hand', () => {
@@ -36,12 +36,11 @@ describe('品牌', () => {
 describe('首屏与名字的由来', () => {
   const beats = copy.story.beats(siteConfig.brandName)
 
-  it('首屏标题分成两个词组，按钮各自指向页面上存在的区块', () => {
+  it('首屏标题分成两个词组，两个按钮各自指向一个存在的页面', () => {
     expect(copy.hero.titleParts).toHaveLength(2)
     expect(copy.hero.titleParts.every((part) => part.length > 0)).toBe(true)
-    expect(copy.sectionIds).toContain(copy.hero.primary.target)
-    expect(copy.sectionIds).toContain(copy.hero.secondary.target)
-    expect(copy.hero.primary.target).toBe('demo')
+    expect(pagePaths[copy.hero.primary.page]).toBe('/about')
+    expect(pagePaths[copy.hero.secondary.page]).toBe('/services')
   })
 
   it('首屏的画面有文字说明（给读屏软件和没有动画的情况）', () => {
@@ -60,11 +59,6 @@ describe('首屏与名字的由来', () => {
     expect(beats[2]!.body).toContain('规划')
     expect(allText(beats)).not.toMatch(/\d/)
     expect(copy.hero.lead).not.toMatch(/\d/)
-  })
-
-  it('演示区写明用的是虚构材料、不上传文件', () => {
-    expect(copy.demoSection.note).toContain('虚构材料')
-    expect(copy.demoSection.note).toContain('不上传')
   })
 })
 
@@ -97,17 +91,42 @@ describe('通用定位', () => {
   })
 })
 
-describe('团队介绍', () => {
-  const intro = copy.team.origin + copy.team.purpose(siteConfig.brandName)
-
-  it('是一段话：先说来自哪里，再说目的', () => {
-    expect(copy.team.origin.startsWith('我们是来自')).toBe(true)
-    expect(copy.team.purpose(siteConfig.brandName)).toContain('目的')
-    expect(intro).toContain('Damox')
+describe('导航与分页', () => {
+  it('导航四项加一个「洽谈试点」，没有产品演示', () => {
+    expect(copy.nav.links.map((link) => link.label)).toEqual(['适用场景', '共建服务', '技术与研究', '关于我们'])
+    expect(copy.nav.cta.page).toBe('contact')
+    expect(siteText).not.toMatch(/演示|虚构/)
   })
 
-  it('只有这一段介绍，没有成员名单、职务或头像缩写', () => {
-    expect(Object.keys(copy.team).sort()).toEqual(['eyebrow', 'origin', 'purpose', 'title'])
+  it('首页以外的每个页面都有标签页上的名字', () => {
+    const others = Object.keys(pagePaths).filter((id) => id !== 'home')
+    expect(Object.keys(copy.pageNames).sort()).toEqual(others.sort())
+  })
+})
+
+describe('关于我们', () => {
+  const paragraphs = copy.about.paragraphs(siteConfig.brandName)
+  const text = paragraphs.map((runs) => runs.map((run) => run.text).join('')).join('\n')
+
+  it('是公司自己写的三段话，原样使用', () => {
+    expect(paragraphs).toHaveLength(3)
+    expect(text).toBe(
+      [
+        'Damox 的名字源于达摩克利斯之剑。AGI 的达摩克利斯之剑始终悬在我们头顶。我们选择这个名字，是因为我们希望，模型的能力最终能握在每个人手里。',
+        '我们的第一性原则很简单：让每个人都能拥有自己的 AI 模型。它能在你的设备上运行，按你的方式做事。你决定它可以读取哪些资料、替你完成哪些工作，也决定什么时候让它停下。',
+        '模型跑分衡量的是表现，商业竞赛关心的是输赢。我们更在意一个朴素的问题：当一个人真正需要这项能力时，他能不能把模型带走，用在自己的事情上？Damox 从一个个具体的任务做起，把专业能力做进足够小的模型，让更多人用得起、用得好，也握得住。',
+      ].join('\n'),
+    )
+  })
+
+  it('加重显示的只有「让每个人都能拥有自己的 AI 模型。」这一句，落款是「智能在你手中。」', () => {
+    const strong = paragraphs.flat().filter((run) => run.strong).map((run) => run.text)
+    expect(strong).toEqual(['让每个人都能拥有自己的 AI 模型。'])
+    expect(copy.about.sign).toBe('智能在你手中。')
+  })
+
+  it('没有成员名单或职务', () => {
+    expect(Object.keys(copy.about).sort()).toEqual(['paragraphs', 'sign', 'title'])
     expect(siteText).not.toMatch(/项目发起人|创始人/)
   })
 })
@@ -120,8 +139,8 @@ describe('内容边界', () => {
     expect(text).not.toMatch(/元|折|免费|报价/)
   })
 
-  it('适用场景和团队介绍里没有数字（不写客户数、节时比例这类数据）', () => {
+  it('适用场景和关于我们里没有数字（不写客户数、节时比例这类数据）', () => {
     expect(allText(copy.scenarios)).not.toMatch(/\d/)
-    expect(copy.team.origin + copy.team.purpose('X')).not.toMatch(/\d/)
+    expect(allText(copy.about)).not.toMatch(/\d/)
   })
 })

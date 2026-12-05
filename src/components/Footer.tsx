@@ -1,5 +1,6 @@
 import { siteConfig } from '../config/site.ts'
 import { footer, nav } from '../content/copy.ts'
+import { PageLink } from './PageLink.tsx'
 import { latinLang } from '../lib/typography.ts'
 import './Footer.css'
 
@@ -50,8 +51,8 @@ export function Footer() {
         <nav aria-label={footer.navLabel}>
           <ul className="site-footer__links">
             {links.map((link) => (
-              <li key={link.id}>
-                <a href={`#${link.id}`}>{link.label}</a>
+              <li key={link.page}>
+                <PageLink to={link.page}>{link.label}</PageLink>
               </li>
             ))}
           </ul>
@@ -60,7 +61,6 @@ export function Footer() {
 
       <div className="container site-footer__meta">
         <p>{footer.projectLine(tagline, projectStatus)}</p>
-        <p>{footer.demoDisclaimer}</p>
         {/* 注册主体和备案号：在 src/config/site.ts 里填入真实信息后才显示。 */}
         {(legal.entityName || legal.icpNumber) && (
           <p className="site-footer__legal">

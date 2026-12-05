@@ -2,10 +2,10 @@
 /**
  * 验收脚本：对生产构建（dist/）逐项核对验收清单，并重拍桌面和手机截图。
  *
- * 清单来自最初的开发计划第 6 节；2026-12-05 品牌改为 Damox、定位改为面向各行业，
- * 这里的期望文案随之更新，并加上「不再出现旧品牌名和律所措辞」的核对。
- * 同一天首页改为黑底，首屏换成随滚动变化的三维画面（一把悬着的剑），
- * 脚本相应增加了对画面、滚动叙事、入场动效、自定义光标和各种降级情况的核对。
+ * 站点是首页加五个分页（适用场景、共建服务、技术与研究、关于我们、洽谈试点）。
+ * 首页是黑底上一把悬着的剑（三维画面）和随滚动变化的三段叙事；其余每页一个区块。
+ * 脚本逐页核对文案、导航与换页、合作表单、版式、键盘操作、无障碍，
+ * 以及首页画面、滚动叙事、入场动效、自定义光标和各种降级情况。
  *
  * 用法：npm run verify（会先做一次生产构建，再跑本脚本）。
  * 需要本机装有 Google Chrome（脚本驱动系统里的 Chrome，不另外下载浏览器）。
@@ -16,7 +16,7 @@
  * 核对已经部署的站点：node scripts/verify.mjs --url https://你的网址/
  * 这种用法不做本地构建、不重拍截图，也不核对第二套配置，另外会检查线上的响应头。
  *
- * 期望值（材料摘录、草稿原文、标题、各区块文案）在这里单独写了一份，
+ * 期望值（标题、各页文案）在这里单独写了一份，
  * 不从应用的数据文件里读，这样两边不一致时能查出来。改文案时两边都要改。
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -39,18 +39,28 @@ const SPEC = {
   brand: 'Damox',
   slogan: 'Intelligent in your hand',
   title: 'Damox｜Intelligent in your hand',
+  // 页眉导航：名称、地址。「洽谈试点」是导航右侧的按钮，单独列。
   navLinks: [
-    ['产品演示', 'demo'],
-    ['适用场景', 'scenarios'],
-    ['共建服务', 'services'],
-    ['技术与研究', 'research'],
-    ['团队', 'team'],
+    ['适用场景', '/scenarios'],
+    ['共建服务', '/services'],
+    ['技术与研究', '/research'],
+    ['关于我们', '/about'],
+  ],
+  cta: ['洽谈试点', '/contact'],
+  // 每个页面：地址、浏览器标题、页面标题（一级标题）、区块的 id
+  pages: [
+    { path: '/', title: 'Damox｜Intelligent in your hand', h1: '把智能，握在自己手里。', section: null },
+    { path: '/scenarios', title: '适用场景｜Damox', h1: '不限行业，看的是工作本身', section: 'scenarios' },
+    { path: '/services', title: '共建服务｜Damox', h1: '与你的团队共同完成一个试点', section: 'services' },
+    { path: '/research', title: '技术与研究｜Damox', h1: '我们研究什么', section: 'research' },
+    { path: '/about', title: '关于我们｜Damox', h1: '关于我们', section: 'about' },
+    { path: '/contact', title: '洽谈试点｜Damox', h1: '从你们的一类重复工作开始', section: 'contact' },
   ],
   heroTitle: '把智能，握在自己手里。',
   heroLead: '为各行各业的专业团队，开发在本地运行的行业小模型。',
   heroButtons: [
-    ['体验材料核对', '#demo'],
-    ['查看共建方案', '#services'],
+    ['了解 Damox', '/about'],
+    ['查看共建方案', '/services'],
   ],
   // 首屏画面的文字说明（给读屏软件）
   heroVisual: '一把用细线悬着的剑，剑尖朝下。',
@@ -60,26 +70,6 @@ const SPEC = {
     ['行业小模型', '把一把剑，拆成许多个小模型', '我们为一类具体的工作训练一个专用的小模型，让它熟悉这个行业的材料和判断依据，并且能在你自己的设备上运行。'],
     ['本地协作', '从悬在头顶，到握在手里', '规划由电脑或内部服务器处理整批材料，手机负责查看与确认。资料不必离开本地，每个结论都能回到原始材料，最后由人确认。'],
   ],
-  docs: {
-    contract: { title: '服务合同 · 第 4 页', excerpt: '乙方提供系统实施咨询服务，服务费 80,000 元。' },
-    bank: { title: '银行流水 · 第 2 页', excerpt: '4 月 12 日向乙方支付 80,000 元，摘要为咨询服务费。' },
-    email: { title: '经办人说明邮件 · 第 1 页', excerpt: '经办人称款项于 4 月 10 日付出，项目已经交付。' },
-    acceptance: { title: '验收单 · 第 1 页', excerpt: '项目于 4 月 18 日完成交付，双方代表已签收。' },
-  },
-  issueA: '这笔付款对应什么服务？',
-  issueB: '实际付款日期是否一致？',
-  draftA: '合同约定系统实施咨询服务，流水记载支付 80,000 元。现有材料中，交付情况仅见经办人陈述，待补验收记录。',
-  sectionIds: ['demo', 'scenarios', 'services', 'research', 'team', 'contact'],
-  sectionTitles: {
-    demo: '一个问题，对应哪些材料？',
-    scenarios: '不限行业，看的是工作本身',
-    services: '与你的团队共同完成一个试点',
-    research: '我们研究什么',
-    team: '团队',
-    contact: '从你们的一类重复工作开始',
-  },
-  demoLead: '选择一个事项，查看支持材料、尚缺的信息和待人工确认的结论。',
-  demoNote: '演示使用虚构材料，在浏览器内运行，无需账号，也不上传文件。',
   // 行业、例子
   scenarios: [
     ['法律与财税', '合同审查、问询答复、尽职调查'],
@@ -100,15 +90,21 @@ const SPEC = {
     ['本地推理与设备协作', '规划由电脑或内部服务器处理整批材料，手机提供授权范围内的导入、查看与确认。'],
     ['从复核中持续学习', '事实修改写回对应任务，写作偏好更新模板。获授权且经过审核的共性错误进入候选训练集，新模型通过独立评测后发布。'],
   ],
-  teamIntro:
-    '我们是来自大模型研究与工程领域的团队，研究方向是大模型推理效率与计算分配，项目经历涵盖 OCR 文档处理和移动端开发。创办 Damox 的目的，是把智能交到使用者自己手里：让各行各业的团队在自己的设备上用上懂本行业的小模型，资料不必离开本地，每个结论都能回到原始材料，最后由人确认。',
+  // 关于我们：公司自己写的三段话，逐字核对
+  about: [
+    'Damox 的名字源于达摩克利斯之剑。AGI 的达摩克利斯之剑始终悬在我们头顶。我们选择这个名字，是因为我们希望，模型的能力最终能握在每个人手里。',
+    '我们的第一性原则很简单：让每个人都能拥有自己的 AI 模型。它能在你的设备上运行，按你的方式做事。你决定它可以读取哪些资料、替你完成哪些工作，也决定什么时候让它停下。',
+    '模型跑分衡量的是表现，商业竞赛关心的是输赢。我们更在意一个朴素的问题：当一个人真正需要这项能力时，他能不能把模型带走，用在自己的事情上？Damox 从一个个具体的任务做起，把专业能力做进足够小的模型，让更多人用得起、用得好，也握得住。',
+  ],
+  aboutStrong: ['让每个人都能拥有自己的 AI 模型。'],
+  aboutSign: ['Damox', '智能在你手中。'],
   contactLead: '告诉我们哪类工作最费时间，以及资料需要在哪些设备上处理。',
   industries: ['法律与财税', '金融与保险', '制造与供应链', '零售与电商', '医疗与健康', '其他行业'],
   environments: ['办公电脑', '内部服务器', '手机查看与确认'],
   summaryFooter: '—— 在 Damox 官网生成，内容未经网络提交',
   footer: ['Damox', 'Intelligent in your hand', '行业专用小模型与本地工作台'],
-  // 改名、改为通用定位之后，页面和构建产物里不应再出现的字样：旧品牌名、只对律所说的话、成员职务。
-  retired: ['知序', '律所', '律师', '贵所', '所内', '案件', '案卷', '项目发起人'],
+  // 页面和构建产物里不应再出现的字样：旧品牌名、只对律所说的话、成员职务，以及已经撤掉的产品演示。
+  retired: ['知序', '律所', '律师', '贵所', '所内', '案件', '案卷', '项目发起人', '演示', '虚构'],
 }
 
 /** 找出一段文字里残留的旧字样。「税」只允许出现在「法律与财税」这个行业名里。 */
@@ -165,42 +161,6 @@ const show = (value) => JSON.stringify(value)
 
 // ---------- 页面内的辅助函数 ----------
 
-/** 读出演示当前的全部可见状态。 */
-function readDemo(page) {
-  return page.evaluate(() => {
-    const all = (selector, scope = document) => [...scope.querySelectorAll(selector)]
-    const text = (element) => (element ? element.textContent.replace(/\s+/g, ' ').trim() : '')
-    const draft = document.querySelector('[data-draft-text]').cloneNode(true)
-    draft.querySelectorAll('button').forEach((button) => button.remove())
-    const addButton = document.querySelector('[data-action="add-acceptance"]')
-    return {
-      issue: all('.issue').find((button) => button.getAttribute('aria-pressed') === 'true')?.dataset.issue,
-      issues: all('.issue').map((button) => ({ id: button.dataset.issue, text: text(button) })),
-      materials: all('.material').map((material) => ({
-        id: material.dataset.doc,
-        role: text(material.querySelector('.material__role')),
-        title: text(material.querySelector('.material__title')),
-        excerpt: text(material.querySelector('.material__excerpt')),
-        marks: all('mark', material).map((mark) => text(mark)),
-        located: material.dataset.located === 'true',
-        locatedText: text(material.querySelector('.material__located-label')),
-      })),
-      count: text(document.querySelector('.demo__count')),
-      draft: draft.textContent,
-      cites: all('[data-cite]').map((button) => button.dataset.cite),
-      refs: all('[data-ref]').map((button) => text(button)),
-      status: text(document.querySelector('.draft__status-label')),
-      compare: all('.compare tbody tr').map((row) => all('td', row).map((cell) => text(cell))),
-      compareFlag: text(document.querySelector('.compare__flag')),
-      gaps: text(document.querySelector('.gaps')),
-      note: text(document.querySelector('.draft__note')),
-      notice: text(document.querySelector('.demo__notice')),
-      addLabel: text(addButton),
-      addDisabled: addButton.getAttribute('aria-disabled') === 'true',
-    }
-  })
-}
-
 /** 等页面停止滚动。 */
 async function settle(page) {
   await page.evaluate(
@@ -220,30 +180,37 @@ async function settle(page) {
   )
 }
 
-/** 区块顶部相对页眉底边的位置。正数表示标题露在页眉下方。 */
-function anchorOffset(page, id) {
-  return page.evaluate((sectionId) => {
-    const header = document.querySelector('[data-site-header]').getBoundingClientRect()
-    const target = document.getElementById(sectionId).getBoundingClientRect()
-    const heading = document.querySelector(`#${sectionId} h2`).getBoundingClientRect()
-    return {
-      hash: location.hash,
-      gap: Math.round(target.top - header.bottom),
-      headingTop: Math.round(heading.top),
-      headerBottom: Math.round(header.bottom),
-      viewport: window.innerHeight,
-      atBottom: Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 1,
-    }
-  }, id)
+/** 站点里某个页面的完整地址。 */
+const at = (base, pagePath) => new URL(pagePath.replace(/^\//, ''), base).href
+
+/** 打开某个页面，等它加载完。 */
+async function openPage(page, base, pagePath) {
+  await page.goto(at(base, pagePath), { waitUntil: 'networkidle' })
 }
 
-/** 锚点跳转后，区块标题应露在页眉下方、仍在屏幕内。 */
-function anchorOk(offset, id) {
-  const clearOfHeader = offset.headingTop >= offset.headerBottom
-  const nearTop = offset.gap >= 0 && offset.gap <= 40
-  // 页面已经滚到底时，最后一个区块的顶部到不了页眉下方，只要求标题可见。
-  const visible = offset.headingTop < offset.viewport
-  return offset.hash === `#${id}` && clearOfHeader && (nearTop || (offset.atBottom && visible))
+/** 读出当前显示的是哪个页面，以及换页相关的状态。 */
+function readPage(page) {
+  return page.evaluate(() => ({
+    path: location.pathname,
+    title: document.title,
+    h1: [...document.querySelectorAll('h1')].map((heading) => heading.textContent.replace(/\s+/g, ' ').trim()),
+    sections: [...document.querySelectorAll('main > section')].map((element) => element.id || 'story'),
+    current: [...document.querySelectorAll('#site-nav [aria-current="page"]')].map((link) => link.textContent.trim()),
+    solid: document.querySelector('[data-site-header]').dataset.solid,
+    scrollY: Math.round(window.scrollY),
+    canvas: document.querySelectorAll('canvas').length,
+    stayed: window.__stayed === true,
+    focus: document.activeElement?.id ?? '',
+    menu: document.querySelector('.menu-toggle')?.getAttribute('aria-expanded') ?? '',
+  }))
+}
+
+/** 给页面做个记号：之后只要整页重新加载过，记号就没了。 */
+const markStay = (page) => page.evaluate(() => void (window.__stayed = true))
+
+/** 换页之后，页面应是预期的那一页：地址、标题、一级标题都对，停在顶端，没有整页重新加载。 */
+function arrived(state, target) {
+  return state.path === target.path && state.title === target.title && same(state.h1, [target.h1]) && state.scrollY === 0 && state.stayed
 }
 
 /** 找出被裁切、溢出或超出视口的文字。 */
@@ -260,7 +227,6 @@ function findTextProblems(page) {
       // 只给读屏软件的内容、未聚焦的跳转链接是有意移出画面的。
       if (element.closest('.sr-only, .skip-link, svg, noscript')) continue
       if (style.position === 'absolute' && style.clip !== 'auto') continue
-      if (element.closest('.compare thead') && getComputedStyle(element.closest('thead')).position === 'absolute') continue
       const ownText = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())
       if (!ownText) continue
       const rect = element.getBoundingClientRect()
@@ -288,26 +254,11 @@ function findTextProblems(page) {
   })
 }
 
-/** 页面和演示区是否有横向溢出。 */
+/** 页面是否有横向溢出。 */
 function readOverflow(page) {
   return page.evaluate(() => {
     const doc = document.documentElement
-    const demo = document.querySelector('.demo')
-    const box = demo.getBoundingClientRect()
-    const escaping = [...demo.querySelectorAll('*')].filter((element) => {
-      const style = getComputedStyle(element)
-      if (style.display === 'none' || (style.position === 'absolute' && style.clip !== 'auto')) return false
-      const rect = element.getBoundingClientRect()
-      if (rect.width === 0) return false
-      return rect.right > box.right + 0.5 || rect.left < box.left - 0.5
-    })
-    return {
-      page: doc.scrollWidth - doc.clientWidth,
-      demo: demo.scrollWidth - demo.clientWidth,
-      demoWidth: Math.round(box.width),
-      viewport: doc.clientWidth,
-      escaping: escaping.slice(0, 5).map((element) => `${element.tagName.toLowerCase()}.${element.className}`),
-    }
+    return { page: doc.scrollWidth - doc.clientWidth, viewport: doc.clientWidth }
   })
 }
 
@@ -646,26 +597,23 @@ async function holdBeat(page, beat) {
 
 // ---------- 各项核对 ----------
 
-async function checkBasics(page, group) {
-  const info = await page.evaluate((ids) => ({
+/** 首页和各个分页的内容。进来时页面停在首页。 */
+async function checkBasics(page, group, base) {
+  const home = await page.evaluate(() => ({
     lang: document.documentElement.lang,
     title: document.title,
     description: document.querySelector('meta[name="description"]')?.content ?? '',
-    h1: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(),
+    h1: [...document.querySelectorAll('h1')].map((heading) => heading.textContent.replace(/\s+/g, ' ').trim()),
     lead: document.querySelector('.story__lead').textContent.trim(),
     bodyFont: parseFloat(getComputedStyle(document.body).fontSize),
     lineHeight: parseFloat(getComputedStyle(document.body).lineHeight) / parseFloat(getComputedStyle(document.body).fontSize),
-    container: Math.round(document.querySelector('.container').getBoundingClientRect().width),
     statusTags: [...document.querySelectorAll('.tag--status')].map((tag) => tag.textContent.trim()),
-    demoTags: [...document.querySelectorAll('.tag--demo')].map((tag) => tag.textContent.trim()),
-    sectionTitles: Object.fromEntries(ids.map((id) => [id, document.querySelector(`#${id} h2`)?.textContent.trim()])),
-    sectionOrder: [...document.querySelectorAll('main > section[id]')].map((element) => element.id),
+    sections: [...document.querySelectorAll('main > section')].map((element) => element.id || 'story'),
     brand: document.querySelector('[data-site-header] .logo__text')?.textContent.trim() ?? '',
     slogan: {
       text: document.querySelector('.story__slogan')?.textContent.trim() ?? '',
       lang: document.querySelector('.story__slogan')?.getAttribute('lang') ?? '',
     },
-    h1Count: document.querySelectorAll('h1').length,
     heroButtons: [...document.querySelectorAll('.story__actions a')].map((link) => [link.textContent.trim(), link.getAttribute('href')]),
     visual: {
       role: document.querySelector('.story__stage')?.getAttribute('role') ?? '',
@@ -677,81 +625,105 @@ async function checkBasics(page, group) {
       eyebrow.querySelector('.story__no')?.remove()
       return [eyebrow.textContent.trim(), beat.querySelector('h2').textContent.trim(), beat.querySelector('.story__body').textContent.trim()]
     }),
-    demoNote: document.querySelector('[data-demo-note]')?.textContent.trim() ?? '',
-    scenarios: [...document.querySelectorAll('.scenario')].map((item) => [
+    footer: document.querySelector('footer').textContent,
+  }))
+  check(group, '页面语言为中文（zh-CN）', home.lang === 'zh-CN', home.lang)
+  check(group, `首页的浏览器标题为「${SPEC.title}」`, home.title === SPEC.title, home.title)
+  check(group, '页面描述已设置，说明 Damox 做什么、面向各行各业', home.description.includes(SPEC.brand) && home.description.includes('行业小模型') && home.description.includes('各行各业'), home.description)
+  check(group, `页眉品牌名为「${SPEC.brand}」`, home.brand === SPEC.brand, home.brand)
+  check(group, `首屏显示口号「${SPEC.slogan}」，并标为英文`, home.slogan.text === SPEC.slogan && home.slogan.lang === 'en', show(home.slogan))
+  check(group, '首屏标题与正文同预期一致，正文写明面向各行各业；首页只有这一个一级标题', same(home.h1, [SPEC.heroTitle]) && home.lead === SPEC.heroLead && home.lead.includes('各行各业'), `${show(home.h1)} / ${home.lead}`)
+  check(group, '首屏两个按钮：「了解 Damox」去关于我们，「查看共建方案」去共建服务', same(home.heroButtons, SPEC.heroButtons), show(home.heroButtons))
+  check(group, '首屏的画面带有给读屏软件的文字说明', home.visual.role === 'img' && home.visual.label === SPEC.heroVisual, show(home.visual))
+  check(group, '首屏下面的三段（名字的由来、行业小模型、本地协作）：小标题、标题、正文与预期逐字一致', same(home.story, SPEC.story), show(home.story))
+  check(group, '第一段写明名字出自达摩克利斯之剑；讲到还没做出来的本地协作时保留「规划」二字', home.story.length === 3 && home.story[0][1].includes('达摩克利斯') && home.story[0][2].startsWith(SPEC.brand) && home.story[2][2].startsWith('规划'), show(home.story.map((beat) => beat[2].slice(0, 12))))
+  check(group, '首页只有首屏和这三段，其余内容各在自己的页面上，不会一路滚到底', same(home.sections, ['story']), show(home.sections))
+  check(group, '首页标注「共建规划中」', home.statusTags.includes('共建规划中'), show(home.statusTags))
+  check(group, '页脚含品牌名、口号与一句话定位', SPEC.footer.every((piece) => home.footer.includes(piece)), home.footer.slice(0, 80))
+  check(group, `正文字号 ${home.bodyFont}px、行高 ${home.lineHeight.toFixed(2)}（要求 16–18px、约 1.7）`, home.bodyFont >= 16 && home.bodyFont <= 18 && Math.abs(home.lineHeight - 1.7) < 0.05)
+
+  // 逐页直接打开（相当于从书签或别人发来的链接进入）。
+  const texts = []
+  for (const target of SPEC.pages) {
+    await openPage(page, base, target.path)
+    const state = await readPage(page)
+    texts.push(await page.evaluate(() => [document.title, document.body.textContent].join('\n')))
+    if (target.section === null) continue
+    const marked = target.path === SPEC.cta[1] ? [SPEC.cta[0]] : SPEC.navLinks.filter(([, href]) => href === target.path).map(([label]) => label)
+    check(
+      group,
+      `直接打开 ${target.path}：标题「${target.title}」，一级标题「${target.h1}」，页面上只有这一个区块，导航标出当前页，页眉有底`,
+      state.path === target.path && state.title === target.title && same(state.h1, [target.h1]) && same(state.sections, [target.section]) && same(state.current, marked) && state.solid === 'true' && state.canvas === 0,
+      show(state),
+    )
+  }
+  const retired = findRetired([home.description, ...texts].join('\n'))
+  check(group, '六个页面（含标题和描述）都没有旧品牌名、只对律所说的话，也没有产品演示的字样', retired.length === 0, show(retired))
+
+  await openPage(page, base, '/scenarios')
+  const scenarios = await page.evaluate(() => ({
+    items: [...document.querySelectorAll('.scenario')].map((item) => [
       item.querySelector('.scenario__name').textContent.trim(),
       item.querySelector('.scenario__examples > span:last-child').textContent.trim(),
     ]),
-    scenariosNote: document.querySelector('.scenarios__note')?.textContent.trim() ?? '',
-    teamIntro: document.querySelector('[data-team-intro]')?.textContent.trim() ?? '',
-    teamText: document.getElementById('team').textContent,
-    memberCards: document.querySelectorAll('.member, .member__name, .member__avatar').length,
-    allText: [document.title, document.querySelector('meta[name="description"]')?.content ?? '', document.body.textContent].join('\n'),
-    footer: document.querySelector('footer').textContent,
-    demoLead: document.querySelector('#demo .section__lead').textContent.trim(),
-    services: [...document.querySelectorAll('.service')].map((item) => [
+    note: document.querySelector('.scenarios__note')?.textContent.trim() ?? '',
+  }))
+  check(group, '适用场景：六个行业及例子与预期逐字一致', same(scenarios.items, SPEC.scenarios), show(scenarios.items))
+  check(group, '适用场景写明是举例，不代表已有客户或已上线的产品；没有任何数字', scenarios.note.includes('举例') && scenarios.note.includes('不代表已有客户') && !/\d/.test(scenarios.items.flat().join('') + scenarios.note), scenarios.note)
+
+  await openPage(page, base, '/services')
+  const services = await page.evaluate(() => ({
+    items: [...document.querySelectorAll('.service')].map((item) => [
       item.querySelector('.service__title').textContent.trim(),
       item.querySelector('.service__body').textContent.trim(),
       item.querySelector('.service__deliverable > span:last-child').textContent.trim(),
     ]),
-    servicesTags: [...document.querySelectorAll('#services .tag')].map((tag) => tag.textContent.trim()),
-    servicesNote: document.querySelector('.services__note').textContent.trim(),
-    research: [...document.querySelectorAll('.topic')].map((item) => [
-      item.querySelector('.topic__title').textContent.trim(),
-      item.querySelector('.topic__body').textContent.trim(),
-    ]),
-    images: [...document.querySelectorAll('main img')].length,
-  }), SPEC.sectionIds)
-  check(group, '页面语言为中文（zh-CN）', info.lang === 'zh-CN', info.lang)
-  check(group, `浏览器标题为「${SPEC.title}」`, info.title === SPEC.title, info.title)
-  check(group, '页面描述已设置，说明 Damox 做什么、面向各行各业', info.description.includes(SPEC.brand) && info.description.includes('行业小模型') && info.description.includes('各行各业'), info.description)
-  check(group, `页眉品牌名为「${SPEC.brand}」`, info.brand === SPEC.brand, info.brand)
-  check(group, `首屏显示口号「${SPEC.slogan}」，并标为英文`, info.slogan.text === SPEC.slogan && info.slogan.lang === 'en', show(info.slogan))
-  check(group, '首屏标题与正文同预期一致，正文写明面向各行各业；全页只有这一个一级标题', info.h1 === SPEC.heroTitle && info.lead === SPEC.heroLead && info.lead.includes('各行各业') && info.h1Count === 1, `${info.h1} / ${info.lead} / h1×${info.h1Count}`)
-  check(group, '首屏两个按钮：「体验材料核对」和「查看共建方案」', same(info.heroButtons, SPEC.heroButtons), show(info.heroButtons))
-  check(group, '首屏的画面带有给读屏软件的文字说明', info.visual.role === 'img' && info.visual.label === SPEC.heroVisual, show(info.visual))
-  check(group, '首屏下面的三段（名字的由来、行业小模型、本地协作）：小标题、标题、正文与预期逐字一致', same(info.story, SPEC.story), show(info.story))
-  check(group, '第一段写明名字出自达摩克利斯之剑；讲到还没做出来的本地协作时保留「规划」二字', info.story.length === 3 && info.story[0][1].includes('达摩克利斯') && info.story[0][2].startsWith(SPEC.brand) && info.story[2][2].startsWith('规划'), show(info.story.map((beat) => beat[2].slice(0, 12))))
-  check(group, '六个区块按「演示、适用场景、共建服务、研究、团队、合作」排列，标题同预期一致', same(info.sectionOrder, SPEC.sectionIds) && same(info.sectionTitles, SPEC.sectionTitles), show({ order: info.sectionOrder, titles: info.sectionTitles }))
-  check(group, '产品区说明与预期一致；演示下方写明用的是虚构材料、在浏览器内运行、不上传文件', info.demoLead === SPEC.demoLead && info.demoNote === SPEC.demoNote, `${info.demoLead} / ${info.demoNote}`)
-  check(group, '适用场景：六个行业及例子与预期逐字一致', same(info.scenarios, SPEC.scenarios), show(info.scenarios))
-  check(group, '适用场景写明是举例，不代表已有客户或已上线的产品；没有任何数字', info.scenariosNote.includes('举例') && info.scenariosNote.includes('不代表已有客户') && !/\d/.test(info.scenarios.flat().join('') + info.scenariosNote), info.scenariosNote)
-  check(group, '共建服务：三项服务的名称、说明、交付物与预期逐字一致', same(info.services, SPEC.services), show(info.services))
-  check(group, '共建服务标注为「拟议方案」，没有写试点周期、节时数字或价格', info.servicesTags.includes('拟议方案') && info.servicesNote.includes('拟议方案') && !/\d/.test(info.services.flat().join('') + info.servicesNote), show([info.servicesTags, info.servicesNote]))
-  check(group, '技术与研究：三项内容与预期逐字一致', same(info.research, SPEC.research), show(info.research))
-  check(group, '团队是一段介绍：以「我们是来自」开头，写明目的，与预期逐字一致', info.teamIntro === SPEC.teamIntro && info.teamIntro.startsWith('我们是来自') && info.teamIntro.includes('目的'), info.teamIntro)
+    tags: [...document.querySelectorAll('#services .tag')].map((tag) => tag.textContent.trim()),
+    note: document.querySelector('.services__note').textContent.trim(),
+  }))
+  check(group, '共建服务：三项服务的名称、说明、交付物与预期逐字一致', same(services.items, SPEC.services), show(services.items))
+  check(group, '共建服务标注为「拟议方案」，没有写试点周期、节时数字或价格', services.tags.includes('拟议方案') && services.note.includes('拟议方案') && !/\d/.test(services.items.flat().join('') + services.note), show([services.tags, services.note]))
+
+  await openPage(page, base, '/research')
+  const research = await page.$$eval('.topic', (items) => items.map((item) => [item.querySelector('.topic__title').textContent.trim(), item.querySelector('.topic__body').textContent.trim()]))
+  check(group, '技术与研究：三项内容与预期逐字一致', same(research, SPEC.research), show(research))
+
+  await openPage(page, base, '/about')
+  const about = await page.evaluate(() => ({
+    paragraphs: [...document.querySelectorAll('[data-about] .about__text')].map((paragraph) => paragraph.textContent),
+    strong: [...document.querySelectorAll('[data-about] strong')].map((element) => element.textContent),
+    sign: [...document.querySelectorAll('.about__sign span')].map((element) => element.textContent.trim()),
+    text: document.getElementById('about').textContent,
+    cards: document.querySelectorAll('.member, .member__name, .member__avatar').length,
+    images: document.querySelectorAll('main img').length,
+  }))
   const squeeze = (text) => text.replace(/\s+/g, '')
-  check(group, '团队区只有标题、这一段介绍和落款，没有成员卡片、头像、照片或机构标志', info.memberCards === 0 && info.images === 0 && squeeze(info.teamText) === squeeze(['关于我们', '团队', SPEC.teamIntro, SPEC.brand, SPEC.slogan].join('')), show({ cards: info.memberCards, images: info.images, text: squeeze(info.teamText).slice(0, 60) }))
-  const retired = findRetired(info.allText)
-  check(group, '全页（含标题和描述）不再出现旧品牌名和只对律所说的话', retired.length === 0, show(retired))
-  check(group, '页面标注「共建规划中」，演示标注「虚构材料演示」', info.statusTags.includes('共建规划中') && info.demoTags.includes('虚构材料演示'), show([info.statusTags, info.demoTags]))
-  check(group, '页脚含品牌名、口号与一句话定位', SPEC.footer.every((piece) => info.footer.includes(piece)), info.footer.slice(0, 80))
-  check(group, `正文字号 ${info.bodyFont}px、行高 ${info.lineHeight.toFixed(2)}（要求 16–18px、约 1.7）`, info.bodyFont >= 16 && info.bodyFont <= 18 && Math.abs(info.lineHeight - 1.7) < 0.05)
-  return info
+  check(group, '关于我们：三段话与公司给的原文逐字一致', same(about.paragraphs, SPEC.about), show(about.paragraphs))
+  check(group, '关于我们：加重显示「让每个人都能拥有自己的 AI 模型。」，落款是「Damox 智能在你手中。」', same(about.strong, SPEC.aboutStrong) && same(about.sign, SPEC.aboutSign), show({ strong: about.strong, sign: about.sign }))
+  check(group, '关于我们只有标题、这三段话和落款，没有成员名单、头像、照片或机构标志', about.cards === 0 && about.images === 0 && squeeze(about.text) === squeeze(['关于我们', ...SPEC.about, ...SPEC.aboutSign].join('')), show({ cards: about.cards, images: about.images, text: squeeze(about.text).slice(0, 60) }))
+
+  await openPage(page, base, '/')
 }
 
-async function checkNavigation(page, group, mode) {
+/** 导航与换页。进来时页面停在首页。 */
+async function checkNavigation(page, group, mode, base) {
   const header = '[data-site-header]'
+  const pageOf = (pagePath) => SPEC.pages.find((target) => target.path === pagePath)
+  await markStay(page)
 
   if (mode === 'desktop') {
     const visibleLinks = await page.$$eval(`${header} .site-nav__link`, (links) =>
-      links.filter((link) => link.offsetParent !== null).map((link) => [link.textContent.trim(), link.getAttribute('href').slice(1)]),
+      links.filter((link) => link.offsetParent !== null).map((link) => [link.textContent.trim(), link.getAttribute('href')]),
     )
-    check(group, '页眉导航依次为：产品演示、适用场景、共建服务、技术与研究、团队', same(visibleLinks, SPEC.navLinks), show(visibleLinks))
-    for (const [label, id] of SPEC.navLinks) {
-      await page.click(`${header} .site-nav__link[href="#${id}"]`)
-      await settle(page)
-      const offset = await anchorOffset(page, id)
-      check(group, `点击「${label}」到达对应区块，标题没有被页眉挡住`, anchorOk(offset, id), show(offset))
+    check(group, '页眉导航依次为：适用场景、共建服务、技术与研究、关于我们，没有产品演示', same(visibleLinks, SPEC.navLinks), show(visibleLinks))
+    for (const [label, href] of SPEC.navLinks) {
+      await page.click(`${header} .site-nav__link[href="${href}"]`)
+      const state = await readPage(page)
+      check(group, `点击「${label}」换到 ${href}：只显示这一页，从顶端看起，不重新加载整页，导航标出当前页`, arrived(state, pageOf(href)) && same(state.current, [label]) && same(state.sections, [pageOf(href).section]), show(state))
     }
     await page.click(`${header} .site-nav__cta a`)
-    await settle(page)
-    check(group, '点击「洽谈试点」到达合作区', anchorOk(await anchorOffset(page, 'contact'), 'contact'), show(await anchorOffset(page, 'contact')))
-    const current = await page.$eval(`${header} .site-nav__link[href="#team"]`, (link) => link.getAttribute('aria-current'))
-    await page.click(`${header} .site-nav__link[href="#research"]`)
-    await settle(page)
-    const marked = await page.$$eval(`${header} .site-nav__link[aria-current="true"]`, (links) => links.map((link) => link.textContent.trim()))
-    check(group, '导航标出当前所在区块', same(marked, ['技术与研究']) && current !== 'true', show(marked))
+    const onContact = await readPage(page)
+    check(group, '点击「洽谈试点」换到 /contact', arrived(onContact, pageOf('/contact')) && same(onContact.current, [SPEC.cta[0]]), show(onContact))
   } else {
     const toggle = `${header} .menu-toggle`
     const state = () =>
@@ -769,18 +741,16 @@ async function checkNavigation(page, group, mode) {
     check(group, '手机导航默认收起，按钮写着「菜单」', closed.expanded === 'false' && !closed.navVisible && closed.label === '菜单', show(closed))
     await page.click(toggle)
     const opened = await state()
-    check(group, '点「菜单」展开，五个导航项都在，按钮变为「收起」', opened.expanded === 'true' && opened.navVisible && same(opened.links, SPEC.navLinks.map(([label]) => label)) && opened.label === '收起', show(opened))
+    check(group, '点「菜单」展开，四个导航项都在，按钮变为「收起」', opened.expanded === 'true' && opened.navVisible && same(opened.links, SPEC.navLinks.map(([label]) => label)) && opened.label === '收起', show(opened))
     await page.click(toggle)
     const reclosed = await state()
     check(group, '再点一次收起', reclosed.expanded === 'false' && !reclosed.navVisible, show(reclosed))
 
-    for (const [label, id] of SPEC.navLinks) {
+    for (const [label, href] of SPEC.navLinks) {
       await page.click(toggle)
-      await page.click(`#site-nav .site-nav__link[href="#${id}"]`)
-      await settle(page)
-      const offset = await anchorOffset(page, id)
-      const after = await state()
-      check(group, `展开后点「${label}」到达对应区块，菜单自动收起`, anchorOk(offset, id) && after.expanded === 'false', show({ offset, after }))
+      await page.click(`#site-nav .site-nav__link[href="${href}"]`)
+      const after = await readPage(page)
+      check(group, `展开后点「${label}」换到 ${href}：只显示这一页，从顶端看起，菜单自动收起`, arrived(after, pageOf(href)) && same(after.current, [label]) && same(after.sections, [pageOf(href).section]) && after.menu === 'false', show(after))
     }
 
     await page.click(toggle)
@@ -789,224 +759,101 @@ async function checkNavigation(page, group, mode) {
     const focusOnToggle = await page.evaluate(() => document.activeElement?.classList.contains('menu-toggle'))
     check(group, '按 Esc 收起菜单，焦点回到按钮', escaped.expanded === 'false' && focusOnToggle, show(escaped))
 
+    // 这时停在「关于我们」，屏幕下方是正文，点上去不会碰到任何链接。
     await page.click(toggle)
-    await page.tap('#contact h2', { force: true }).catch(() => page.mouse.click(195, 700))
+    await page.touchscreen.tap(195, 780)
     const outside = await state()
-    check(group, '点菜单以外的地方也会收起', outside.expanded === 'false', show(outside))
+    check(group, '点菜单以外的地方也会收起', outside.expanded === 'false' && (await readPage(page)).path === '/about', show(outside))
 
-    await page.click(`${header} .site-header__mobile a[href="#contact"]`)
-    await settle(page)
-    check(group, '页眉上的「洽谈试点」到达合作区', anchorOk(await anchorOffset(page, 'contact'), 'contact'), show(await anchorOffset(page, 'contact')))
+    await page.click(`${header} .site-header__mobile a[href="${SPEC.cta[1]}"]`)
+    const onContact = await readPage(page)
+    check(group, '页眉上的「洽谈试点」换到 /contact', arrived(onContact, pageOf('/contact')), show(onContact))
   }
 
-  await page.evaluate(() => window.scrollTo(0, 0))
-  await page.click('.story__actions a[href="#demo"]')
-  await settle(page)
-  check(group, '首屏主按钮「体验材料核对」到达产品演示', anchorOk(await anchorOffset(page, 'demo'), 'demo'), show(await anchorOffset(page, 'demo')))
-  await page.evaluate(() => window.scrollTo(0, 0))
-  await page.click('.story__actions a[href="#services"]')
-  await settle(page)
-  check(group, '首屏次按钮「查看共建方案」到达共建服务', anchorOk(await anchorOffset(page, 'services'), 'services'), show(await anchorOffset(page, 'services')))
+  // 这时停在「洽谈试点」。往下滚一截再换页，新页面要从顶端看起。
+  await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }))
+  await page.click('footer nav a[href="/research"]')
+  const fromFooter = await readPage(page)
+  check(group, '滚到页面下方再点页脚的「技术与研究」：换页后从顶端看起', arrived(fromFooter, pageOf('/research')), show(fromFooter))
+
+  await page.goBack()
+  await page.waitForFunction(() => location.pathname === '/contact')
+  const back = await readPage(page)
+  await page.goForward()
+  await page.waitForFunction(() => location.pathname === '/research')
+  const forward = await readPage(page)
+  check(group, '浏览器的后退、前进照常可用，不重新加载整页', back.path === '/contact' && same(back.h1, [pageOf('/contact').h1]) && back.stayed && forward.path === '/research' && same(forward.h1, [pageOf('/research').h1]) && forward.stayed, show({ back, forward }))
 
   await page.click(`${header} .site-header__brand`)
-  await settle(page)
-  const top = await page.evaluate(() => window.scrollY)
-  check(group, '点击品牌标志回到页面顶部', top === 0, `scrollY=${top}`)
+  await storyReady(page)
+  const homeAgain = await readPage(page)
+  check(group, '点击品牌标志回到首页，首屏画面重新出现，页眉恢复透明', arrived(homeAgain, pageOf('/')) && same(homeAgain.current, []) && homeAgain.canvas === 1 && homeAgain.solid === 'false', show(homeAgain))
+
+  await page.click('.story__actions a[href="/about"]')
+  const viaPrimary = await readPage(page)
+  check(group, '首屏主按钮「了解 Damox」换到关于我们', arrived(viaPrimary, pageOf('/about')), show(viaPrimary))
+  await page.click(`${header} .site-header__brand`)
+  await page.click('.story__actions a[href="/services"]')
+  const viaSecondary = await readPage(page)
+  check(group, '首屏次按钮「查看共建方案」换到共建服务', arrived(viaSecondary, pageOf('/services')), show(viaSecondary))
 
   const footerLinks = await page.$$eval('footer nav a', (links) => links.map((link) => link.getAttribute('href')))
-  check(group, '页脚导航包含六个区块', same(footerLinks, SPEC.sectionIds.map((id) => `#${id}`)), show(footerLinks))
+  check(group, '页脚导航包含五个分页', same(footerLinks, [...SPEC.navLinks.map(([, href]) => href), SPEC.cta[1]]), show(footerLinks))
 
-  const order = await page.evaluate(() => ({
-    afterStory: document.querySelector('[data-story]').nextElementSibling?.id,
-    demoCount: document.querySelectorAll('.demo').length,
-  }))
-  check(group, '首屏那几段之后紧接完整演示，全页只有一份演示', order.afterStory === 'demo' && order.demoCount === 1, show(order))
+  // 分页之前发出去的旧链接（带 #contact 这类锚点）：转到对应的页面。
+  const legacy = []
+  for (const [hash, pagePath] of [['#contact', '/contact'], ['#team', '/about'], ['#services', '/services']]) {
+    await page.goto('about:blank')
+    await page.goto(at(base, '/') + hash, { waitUntil: 'networkidle' })
+    const state = await readPage(page)
+    legacy.push({ hash, path: state.path, h1: state.h1, ok: state.path === pagePath && same(state.h1, [pageOf(pagePath).h1]) })
+  }
+  check(group, '旧链接里的 #contact、#team、#services 分别转到洽谈试点、关于我们、共建服务', legacy.every((item) => item.ok), show(legacy))
+
+  await openPage(page, base, '/')
 }
 
-async function checkDemo(page, group, mode) {
-  const click = (selector) => page.click(selector)
-  const marksOf = (state, id) => state.materials.find((material) => material.id === id)?.marks ?? null
-  const roleOf = (state, id) => state.materials.find((material) => material.id === id)?.role ?? null
-  const inViewport = (id) =>
-    page.evaluate((docId) => {
-      const header = document.querySelector('[data-site-header]').getBoundingClientRect()
-      const rect = document.getElementById(`demo-material-${docId}`).getBoundingClientRect()
-      return rect.top >= header.bottom - 1 && rect.bottom <= window.innerHeight + 1
-    }, id)
-
-  await page.evaluate(() => document.getElementById('demo').scrollIntoView())
-
-  // 初始状态：事项 A
-  const initial = await readDemo(page)
-  const firstThree = ['contract', 'bank', 'email']
-  check(group, '默认选中事项 A，并用文字标出「当前查看」', initial.issue === 'A' && initial.issues[0].text.includes('当前查看') && initial.issues[0].text.includes(SPEC.issueA) && initial.issues[1].text.includes(SPEC.issueB), show(initial.issues))
-  check(
-    group,
-    '三份材料的出处、页码、摘录与预期一致',
-    same(initial.materials.map((material) => [material.id, material.title, material.excerpt]), firstThree.map((id) => [id, SPEC.docs[id].title, SPEC.docs[id].excerpt])) && initial.count === '共 3 份',
-    show(initial.materials.map((material) => [material.title, material.excerpt])),
-  )
-  check(group, '事项 A 的草稿与预期一字不差', initial.draft === SPEC.draftA, initial.draft)
-  check(group, '事项 A 展示合同与流水引用，经办人邮件标为「经办人陈述」', roleOf(initial, 'contract') === '支持材料' && roleOf(initial, 'bank') === '支持材料' && roleOf(initial, 'email') === '经办人陈述' && same(initial.cites, ['contract', 'bank', 'email']), show({ roles: initial.materials.map((m) => m.role), cites: initial.cites }))
-  check(group, '事项 A 高亮合同的服务内容与金额、流水的金额与摘要', same(marksOf(initial, 'contract'), ['系统实施咨询服务', '服务费 80,000 元']) && same(marksOf(initial, 'bank'), ['支付 80,000 元', '咨询服务费']), show([marksOf(initial, 'contract'), marksOf(initial, 'bank')]))
-  check(group, '事项 A 的状态写明「待补验收记录」，并列出尚缺的验收记录', initial.status === '待补验收记录' && initial.gaps.includes('验收记录'), `${initial.status} / ${initial.gaps}`)
-
-  // 点击引用，定位并高亮摘录
-  await click('[data-cite="contract"]')
-  await settle(page)
-  const located = await readDemo(page)
-  const contract = located.materials.find((material) => material.id === 'contract')
-  check(group, '点击草稿里的引用 1，定位到服务合同摘录并写明「已定位」', contract.located && contract.locatedText === '已定位' && located.materials.filter((m) => m.located).length === 1 && (await inViewport('contract')), show(located.materials.map((m) => [m.id, m.located])))
-  check(group, '定位结果有文字提示', located.notice.includes('已定位到材料 1') && located.notice.includes('服务合同 · 第 4 页'), located.notice)
-  await click('[data-ref="bank"]')
-  await settle(page)
-  const relocated = await readDemo(page)
-  check(group, '点击引用列表里的银行流水，定位移到流水摘录', same(relocated.materials.filter((m) => m.located).map((m) => m.id), ['bank']) && (await inViewport('bank')) && relocated.refs.some((ref) => ref.includes('银行流水 · 第 2 页') && ref.includes('已定位')), show(relocated.refs))
-
-  // 切换到事项 B
-  await click('[data-issue="B"]')
-  const b = await readDemo(page)
-  check(group, '切到事项 B：草稿随之变化，并列 4 月 10 日与 4 月 12 日', b.issue === 'B' && b.draft !== initial.draft && b.draft.includes('4 月 10 日') && b.draft.includes('4 月 12 日'), b.draft)
-  check(group, '事项 B 展示邮件和流水，合同标为「本事项未引用」', same(b.cites, ['email', 'bank']) && roleOf(b, 'email') === '经办人陈述' && roleOf(b, 'bank') === '支持材料' && roleOf(b, 'contract') === '本事项未引用', show({ cites: b.cites, roles: b.materials.map((m) => [m.id, m.role]) }))
-  check(group, '事项 B 的高亮同步变化：流水改为高亮 4 月 12 日，邮件高亮 4 月 10 日，合同不再高亮', same(marksOf(b, 'bank'), ['4 月 12 日']) && same(marksOf(b, 'email'), ['4 月 10 日']) && same(marksOf(b, 'contract'), []), show(b.materials.map((m) => [m.id, m.marks])))
-  check(group, '事项 B 标记「日期待核对」，对照表列出两个日期及出处', b.status === '日期待核对' && b.compareFlag === '日期待核对' && same(b.compare, [['经办人说明邮件 · 第 1 页', '经办人陈述', '4 月 10 日'], ['银行流水 · 第 2 页', '流水记载', '4 月 12 日']]), show(b.compare))
-  check(group, '切换事项后取消之前的定位', b.materials.every((m) => !m.located), show(b.materials.map((m) => m.located)))
-
-  // 在事项 B 里加入验收单：冲突保留
-  await click('[data-action="add-acceptance"]')
-  const bAdded = await readDemo(page)
-  const fourth = bAdded.materials[3]
-  check(group, '点击「加入示例验收单」后出现第 4 份材料，页码与摘录同预期一致', bAdded.materials.length === 4 && fourth?.id === 'acceptance' && fourth.title === SPEC.docs.acceptance.title && fourth.excerpt === SPEC.docs.acceptance.excerpt && bAdded.count === '共 4 份', show(fourth))
-  check(group, '加入验收单后事项 B 的冲突保留：草稿、引用、对照表、状态都没变', bAdded.draft === b.draft && same(bAdded.cites, b.cites) && same(bAdded.compare, b.compare) && bAdded.status === '日期待核对' && roleOf(bAdded, 'acceptance') === '本事项未引用', show({ draft: bAdded.draft, status: bAdded.status }))
-  check(group, '并用文字说明验收单不涉及付款日期', bAdded.note.includes('不涉及付款日期') && bAdded.notice.includes('仍待核对'), `${bAdded.note} / ${bAdded.notice}`)
-
-  // 再次点击不得重复添加
-  // 按钮此时带 aria-disabled，但真人仍然点得到；force 让 Playwright 照样用鼠标点下去。
-  await page.click('[data-action="add-acceptance"]', { force: true })
-  await page.click('[data-action="add-acceptance"]', { force: true })
-  const again = await readDemo(page)
-  const focusKept = await page.evaluate(() => document.activeElement?.matches('[data-action="add-acceptance"]'))
-  check(group, '再点两次不会重复添加：仍是 4 份材料、1 份验收单', again.materials.length === 4 && again.materials.filter((m) => m.id === 'acceptance').length === 1 && again.count === '共 4 份', show(again.materials.map((m) => m.id)))
-  check(group, '按钮变为「已加入示例验收单」，再点有文字回应，焦点没有丢', again.addLabel === '已加入示例验收单' && again.addDisabled && again.notice.includes('没有重复添加') && focusKept, show({ label: again.addLabel, notice: again.notice, focusKept }))
-
-  // 回到事项 A：只有交付证据变了
-  await click('[data-issue="A"]')
-  const aAdded = await readDemo(page)
-  check(group, '事项 A 的交付情况和引用更新，显示「待人工复核」', aAdded.status === '待人工复核' && same(aAdded.cites, ['contract', 'bank', 'acceptance']) && aAdded.draft.includes('验收单记载项目于 4 月 18 日完成交付，双方代表已签收') && !aAdded.draft.includes('待补验收记录'), `${aAdded.status} / ${aAdded.draft}`)
-  const sentence = (text) => text.split('。')[0]
-  const pick = (state, id) => {
-    const material = state.materials.find((item) => item.id === id)
-    return [material.role, material.marks]
-  }
-  check(
-    group,
-    '补充验收单只影响交付证据：合同、流水的引用与高亮不变，草稿第一句不变',
-    sentence(aAdded.draft) === sentence(initial.draft) && same(pick(aAdded, 'contract'), pick(initial, 'contract')) && same(pick(aAdded, 'bank'), pick(initial, 'bank')) && roleOf(aAdded, 'acceptance') === '支持材料' && roleOf(aAdded, 'email') === '本事项未引用',
-    show({ first: sentence(aAdded.draft), roles: aAdded.materials.map((m) => [m.id, m.role]) }),
-  )
-  await click('[data-cite="acceptance"]')
-  await settle(page)
-  const acceptanceLocated = await readDemo(page)
-  check(group, '新引用 4 可以定位到验收单摘录', same(acceptanceLocated.materials.filter((m) => m.located).map((m) => m.id), ['acceptance']) && (await inViewport('acceptance')) && same(marksOf(acceptanceLocated, 'acceptance'), ['4 月 18 日完成交付', '双方代表已签收']), show(marksOf(acceptanceLocated, 'acceptance')))
-
-  if (mode === 'mobile') {
-    await click('.material__back')
-    await settle(page)
-    const back = await page.evaluate(() => {
-      const header = document.querySelector('[data-site-header]').getBoundingClientRect()
-      const draft = document.getElementById('demo-draft').getBoundingClientRect()
-      return { focused: document.activeElement?.id, top: Math.round(draft.top - header.bottom) }
-    })
-    check(group, '手机上定位后可点「返回草稿」回到草稿栏', back.focused === 'demo-draft' && back.top >= 0 && back.top < 200, show(back))
-  }
-
-  // 重置
-  await click('[data-issue="B"]')
-  await click('.demo__reset')
-  const reset = await readDemo(page)
-  // 提示条的文字每次操作都不同，不算在「状态」里。
-  const comparable = (state) => ({ ...state, notice: '' })
-  check(group, '「重置演示」恢复初始状态：事项 A、3 份材料、原草稿、无定位', same(comparable(reset), comparable(initial)), show({ issue: reset.issue, count: reset.count, draft: reset.draft, add: reset.addLabel }))
-  check(group, '重置有文字回应', reset.notice.includes('已重置'), reset.notice)
-
-  return { initial, b, aAdded }
-}
-
-async function checkLayout(page, group, mode) {
-  const states = [
-    ['初始状态', async () => {}],
-    ['事项 B', async () => page.click('[data-issue="B"]')],
-    ['加入验收单后', async () => page.click('[data-action="add-acceptance"]')],
-    ['事项 A 定位验收单', async () => {
-      await page.click('[data-issue="A"]')
-      await page.click('[data-cite="acceptance"]')
-      await settle(page)
-    }],
-  ]
-  for (const [name, act] of states) {
-    await act()
+/** 逐页核对版式：横向溢出、文字裁切、可点区域的大小。 */
+async function checkLayout(page, group, mode, base) {
+  for (const target of SPEC.pages) {
+    await openPage(page, base, target.path)
     const overflow = await readOverflow(page)
-    check(group, `${name}：页面与演示区都没有横向溢出（演示区宽 ${overflow.demoWidth}px）`, overflow.page <= 0 && overflow.demo <= 0 && overflow.escaping.length === 0, show(overflow))
     const problems = await findTextProblems(page)
-    check(group, `${name}：全页文字没有被裁切或溢出`, problems.length === 0, problems.slice(0, 6).join('；'))
+    check(group, `${target.path}：没有横向溢出，文字没有被裁切或溢出`, overflow.page <= 0 && problems.length === 0, show({ overflow, problems: problems.slice(0, 6) }))
+
+    if (mode === 'mobile') {
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll('a, button, input, textarea')]
+          .filter((element) => element.offsetParent !== null && !element.closest('.skip-link'))
+          .map((element) => {
+            // 单选框和复选框的可点范围是包着它的整块标签。
+            const rect = (element.closest('.choice') ?? element).getBoundingClientRect()
+            return { name: element.textContent.trim().slice(0, 12) || element.tagName, width: Math.round(rect.width), height: Math.round(rect.height) }
+          })
+          .filter((item) => item.width < 24 || item.height < 24),
+      )
+      check(group, `${target.path}：所有可点的元素不小于 24×24px`, small.length === 0, show(small))
+    } else {
+      const layout = await page.evaluate(() => ({
+        container: Math.round(document.querySelector('main .container').getBoundingClientRect().width),
+        footerBelowFold: Math.round(document.querySelector('footer').getBoundingClientRect().top + window.scrollY) >= window.innerHeight,
+      }))
+      check(group, `${target.path}：内容宽度 ${layout.container}px（要求约 1160px），页脚在第一屏以下`, layout.container === 1160 && layout.footerBelowFold, show(layout))
+    }
   }
-  await page.click('.demo__reset')
 
   if (mode === 'mobile') {
     await page.click('.menu-toggle')
     const problems = await findTextProblems(page)
     check(group, '导航展开时文字没有被裁切', problems.length === 0, problems.slice(0, 6).join('；'))
     await page.click('.menu-toggle')
-
-    const small = await page.evaluate(() =>
-      [...document.querySelectorAll('a, button, input, textarea')]
-        .filter((element) => element.offsetParent !== null && !element.closest('.skip-link'))
-        .map((element) => {
-          // 单选框和复选框的可点范围是包着它的整块标签。
-          const rect = (element.closest('.choice') ?? element).getBoundingClientRect()
-          return { name: element.textContent.trim().slice(0, 12) || element.tagName, width: Math.round(rect.width), height: Math.round(rect.height) }
-        })
-        .filter((target) => target.width < 24 || target.height < 24),
-    )
-    check(group, '所有可点的元素不小于 24×24px', small.length === 0, show(small))
-    const columns = await page.evaluate(() => {
-      const tops = [...document.querySelectorAll('.demo__col')].map((column) => Math.round(column.getBoundingClientRect().top))
-      const titles = [...document.querySelectorAll('.demo__col-title')].map((title) => title.textContent.replace(/\s+/g, ''))
-      return { stacked: tops[0] < tops[1] && tops[1] < tops[2], titles }
-    })
-    check(group, '手机上按「核对事项、原始材料、结论草稿」的顺序堆叠', columns.stacked && columns.titles[0].includes('核对事项') && columns.titles[1].includes('原始材料') && columns.titles[2].includes('结论草稿'), show(columns))
-    await page.click('[data-issue="B"]')
-    const cards = await page.evaluate(() => {
-      const table = document.querySelector('.compare')
-      const row = table.querySelector('tbody tr')
-      const cell = row.querySelector('td')
-      return { rowDisplay: getComputedStyle(row).display, label: getComputedStyle(cell, '::before').content, headHidden: getComputedStyle(table.querySelector('thead')).position === 'absolute' }
-    })
-    check(group, '日期对照表在窄屏变成卡片，每格带小标签', cards.rowDisplay === 'block' && cards.label.includes('出处') && cards.headHidden, show(cards))
-    await page.click('.demo__reset')
-  } else {
-    const info = await page.evaluate(() => {
-      const columns = [...document.querySelectorAll('.demo__col')].map((column) => column.getBoundingClientRect())
-      const titles = [...document.querySelectorAll('.demo__col-title')].map((title) => title.textContent.replace(/\s+/g, ''))
-      return {
-        container: Math.round(document.querySelector('.container').getBoundingClientRect().width),
-        sameRow: columns.every((column) => Math.abs(column.top - columns[0].top) < 1),
-        leftToRight: columns[0].right <= columns[1].left + 1 && columns[1].right <= columns[2].left + 1,
-        titles,
-      }
-    })
-    check(group, `内容宽度 ${info.container}px（要求约 1160px）`, info.container === 1160)
-    check(group, '桌面上「核对事项 / 原始材料 / 结论草稿」三栏并排', info.sameRow && info.leftToRight && info.titles[0].includes('核对事项') && info.titles[1].includes('原始材料') && info.titles[2].includes('结论草稿'), show(info))
-    await page.click('[data-issue="B"]')
-    const table = await page.evaluate(() => getComputedStyle(document.querySelector('.compare tbody tr')).display)
-    check(group, '日期对照在宽屏是一张表', table === 'table-row', table)
-    await page.click('.demo__reset')
   }
 }
 
-async function checkKeyboard(page, group, mode) {
-  await page.goto(page.url().split('#')[0], { waitUntil: 'networkidle' })
-  await page.evaluate(() => window.scrollTo(0, 0))
+/** 只用键盘：跳到正文、从首页换页、填写并复制试点需求。 */
+async function checkKeyboard(page, group, mode, base) {
+  await openPage(page, base, '/')
+  await markStay(page)
 
   await page.keyboard.press('Tab')
   const skip = await page.evaluate(() => {
@@ -1021,46 +868,27 @@ async function checkKeyboard(page, group, mode) {
   const rings = []
   const note = async (name) => rings.push({ name, ...(await focusRing(page)) })
 
-  await tabUntil(page, '.story__actions a[href="#demo"]')
+  await tabUntil(page, '.story__actions a[href="/about"]')
   await note('首屏主按钮')
   await page.keyboard.press('Enter')
-  await settle(page)
-  check(group, '键盘：Tab 到「体验材料核对」并回车，进入演示', (await page.evaluate(() => location.hash)) === '#demo')
+  const about = await readPage(page)
+  check(group, '键盘：在首屏主按钮上回车，换到关于我们，焦点交给新页面的正文', about.path === '/about' && about.title === '关于我们｜Damox' && about.focus === 'main' && about.scrollY === 0 && about.stayed, show(about))
 
-  await tabUntil(page, '[data-issue="B"]')
-  await note('事项 B')
-  await page.keyboard.press('Enter')
-  check(group, '键盘：选中事项 B', (await readDemo(page)).issue === 'B')
-
-  await tabUntil(page, '[data-action="add-acceptance"]')
-  await note('加入示例验收单')
-  await page.keyboard.press('Enter')
-  await page.keyboard.press('Space')
-  const added = await readDemo(page)
-  check(group, '键盘：加入示例验收单，再按一次不重复', added.materials.length === 4 && added.addDisabled && added.notice.includes('没有重复添加'), show({ count: added.materials.length, notice: added.notice }))
-
-  await tabUntil(page, '[data-cite="email"]')
-  await note('引用编号')
-  await page.keyboard.press('Enter')
-  await settle(page)
-  const locatedState = await readDemo(page)
-  check(group, '键盘：在引用编号上回车，定位到经办人说明邮件', same(locatedState.materials.filter((m) => m.located).map((m) => m.id), ['email']), show(locatedState.materials.map((m) => [m.id, m.located])))
-
-  if (mode === 'mobile') {
-    await tabUntil(page, '.material__back', { shift: true })
+  if (mode === 'desktop') {
+    await tabUntil(page, '.site-nav__link[href="/research"]', { shift: true })
+    await note('导航项')
     await page.keyboard.press('Enter')
-    await settle(page)
-    check(group, '键盘：「返回草稿」把焦点交回草稿栏', (await page.evaluate(() => document.activeElement?.id)) === 'demo-draft')
-    await tabUntil(page, '.demo__reset', { shift: true })
+    const research = await readPage(page)
+    check(group, '键盘：在导航项上回车换页', research.path === '/research' && research.focus === 'main' && research.stayed, show(research))
+    await tabUntil(page, '.site-nav__cta a', { shift: true })
   } else {
-    await tabUntil(page, '.demo__reset', { shift: true })
+    await tabUntil(page, '.site-header__mobile a', { shift: true })
   }
-  await note('重置演示')
+  await note('洽谈试点')
   await page.keyboard.press('Enter')
-  const reset = await readDemo(page)
-  check(group, '键盘：重置演示回到初始状态', reset.issue === 'A' && reset.materials.length === 3 && reset.draft === SPEC.draftA, show({ issue: reset.issue, count: reset.materials.length }))
+  const contact = await readPage(page)
+  check(group, '键盘：在「洽谈试点」上回车，换到洽谈试点页', contact.path === '/contact' && contact.focus === 'main' && contact.stayed, show(contact))
 
-  // 合作区
   await tabUntil(page, '#contact input[type="radio"]')
   await note('所在行业')
   // 行业默认不选：焦点先落在第一项上，按一次向下键选中第二项。
@@ -1087,26 +915,18 @@ async function checkKeyboard(page, group, mode) {
   check(group, `经过的 ${rings.length} 个控件都有清晰的焦点线`, weak.length === 0, show(weak))
 
   if (mode === 'mobile') {
-    await page.goto(page.url().split('#')[0], { waitUntil: 'networkidle' })
+    await openPage(page, base, '/')
     await tabUntil(page, '.menu-toggle')
     await page.keyboard.press('Enter')
     await page.keyboard.press('Tab')
     const first = await page.evaluate(() => ({ link: document.activeElement?.classList.contains('site-nav__link'), text: document.activeElement?.textContent.trim() }))
     await page.keyboard.press('Enter')
-    await settle(page)
-    const after = await page.evaluate(() => ({ hash: location.hash, expanded: document.querySelector('.menu-toggle').getAttribute('aria-expanded') }))
-    check(group, '键盘：回车展开菜单，Tab 直接进入第一个导航项，回车跳转并收起', first.link && first.text === '产品演示' && after.hash === '#demo' && after.expanded === 'false', show({ first, after }))
+    const after = await readPage(page)
+    check(group, '键盘：回车展开菜单，Tab 直接进入第一个导航项，回车换页并收起', first.link && first.text === '适用场景' && after.path === '/scenarios' && after.menu === 'false', show({ first, after }))
   }
-
-  await page.goto(page.url().split('#')[0], { waitUntil: 'networkidle' })
-  await tabUntil(page, '.story__actions a[href="#services"]')
-  const ring = await focusRing(page)
-  await page.keyboard.press('Enter')
-  await settle(page)
-  const offset = await anchorOffset(page, 'services')
-  check(group, '键盘：首屏次按钮「查看共建方案」有焦点线，回车到达共建服务', ring.visible && anchorOk(offset, 'services'), show({ ring, offset }))
 }
 
+/** 洽谈试点页（没有配置邮箱时）。进来时页面停在 /contact。 */
 async function checkContactSummaryMode(page, group) {
   const mode = await page.evaluate(() => ({
     form: document.querySelector('form.pilot')?.dataset.contactMode,
@@ -1119,8 +939,8 @@ async function checkContactSummaryMode(page, group) {
     environments: [...document.querySelectorAll('#contact input[type="checkbox"]')].map((input) => input.value),
     summary: document.querySelector('[data-summary]').textContent,
   }))
-  check(group, '当前未配置邮箱：合作区显示「准备试点需求」，全页没有任何邮箱或邮件链接', mode.form === 'summary' && mode.title === '准备试点需求' && mode.mailto === 0 && mode.mailBlock === 0, show(mode))
-  check(group, '合作区说明与预期一致', mode.lead === SPEC.contactLead, mode.lead)
+  check(group, '当前未配置邮箱：洽谈试点页显示「准备试点需求」，全页没有任何邮箱或邮件链接', mode.form === 'summary' && mode.title === '准备试点需求' && mode.mailto === 0 && mode.mailBlock === 0, show(mode))
+  check(group, '洽谈试点页的说明与预期一致', mode.lead === SPEC.contactLead, mode.lead)
   check(group, '可选的行业与部署环境同预期一致，行业不限于某一类并留有「其他行业」', same(mode.industries, SPEC.industries) && same(mode.environments, SPEC.environments), show({ industries: mode.industries, environments: mode.environments }))
   const blank = ['【试点需求摘要】', '所在行业：尚未选择', '部署环境：尚未确定', '一句目标：（未填写）', SPEC.summaryFooter].join('\n')
   check(group, '行业默认不选，什么都没填时摘要写明「尚未选择」「尚未确定」「（未填写）」', mode.checkedIndustries === 0 && mode.summary === blank, mode.summary)
@@ -1155,7 +975,7 @@ async function checkClipboardFallback(browser, url, group, viewport) {
     document.execCommand = () => false
   })
   const page = await context.newPage()
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await openPage(page, url, '/contact')
   await page.fill('#contact textarea', '权限受限时也要能拿到全文')
   await page.click('.pilot__copy')
   await page.waitForFunction(() => document.querySelector('.pilot__status').textContent !== '', null, { timeout: 3000 }).catch(() => {})
@@ -1181,7 +1001,7 @@ async function checkAltConfig(browser, url, group, viewport) {
   const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] })
   const page = await context.newPage()
   const errors = watchErrors(page)
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await openPage(page, url, '/contact')
 
   const info = await page.evaluate(() => {
     const logo = document.querySelector('[data-site-header] .logo__img')
@@ -1199,7 +1019,7 @@ async function checkAltConfig(browser, url, group, viewport) {
       icpHref: document.querySelector('.site-footer__legal a')?.getAttribute('href') ?? '',
     }
   })
-  check(group, `${viewport.label}：填入邮箱后，合作区展示邮箱地址`, info.mode === 'email' && info.address === ALT.email && info.addressHref === `mailto:${ALT.email}`, show(info.address))
+  check(group, `${viewport.label}：填入邮箱后，洽谈试点页展示邮箱地址`, info.mode === 'email' && info.address === ALT.email && info.addressHref === `mailto:${ALT.email}`, show(info.address))
 
   const draft = new URL(info.draftHref)
   const body = (draft.searchParams.get('body') ?? '').replace(/\r\n/g, '\n')
@@ -1234,30 +1054,26 @@ async function checkAltConfig(browser, url, group, viewport) {
   await context.close()
 }
 
-async function checkAccessibility(page, group, mode) {
+async function checkAccessibility(page, group, mode, base) {
   const report = async (name) => {
     const violations = await runAxe(page)
     check(group, `${name}：axe 按 WCAG 2.2 A/AA 规则扫描，没有违规项`, violations.length === 0, show(violations))
   }
-  await report('初始状态')
-  await page.click('[data-issue="B"]')
-  await page.click('[data-action="add-acceptance"]')
-  await page.click('[data-cite="email"]')
-  await settle(page)
-  await report('事项 B、已加入验收单、已定位')
-  await page.click('[data-issue="A"]')
-  await report('事项 A、待人工复核')
+  for (const target of SPEC.pages) {
+    await openPage(page, base, target.path)
+    if (target.section === null) await storyReady(page)
+    await report(target.path)
+  }
   if (mode === 'mobile') {
     await page.click('.menu-toggle')
     await report('导航展开')
     await page.click('.menu-toggle')
   }
-  await page.click('.demo__reset')
 }
 
 /**
  * 系统开启「减少动态效果」时的首屏：一张静止的画面，四段文字直接可见。
- * 主流程用的页面都是这个模式，所以直接在主流程的页面上核对（页面要停在顶部）。
+ * 主流程用的页面都是这个模式，所以直接在主流程的页面上核对（页面要停在首页顶部）。
  * gpu 为 false 表示这台机器拿不到硬件 WebGL，页面本来就只会显示线稿。
  */
 async function checkStoryStatic(page, group, gpu) {
@@ -1275,7 +1091,7 @@ async function checkStoryStatic(page, group, gpu) {
   })
   check(group, '系统开启「减少动态效果」时：首屏是一张静止的画面，不随滚动变化', visual === (gpu ? 'webgl' : 'fallback') && state.animated === 'false' && state.stage === 'absolute', show({ visual, animated: state.animated, stage: state.stage }))
   check(group, '此时四段文字都直接可见，后三段收成普通段落（整段不到三屏）', state.opacity.length === 4 && state.opacity.every((value) => value === 1) && state.screens < 3, show({ opacity: state.opacity, screens: state.screens }))
-  check(group, '此时各区块不做入场动效，也不启用自定义光标', !extras.revealOn && extras.reveals >= 10 && extras.hidden === 0 && extras.cursorLayer === 0, show(extras))
+  check(group, '此时各区块不做入场动效，也不启用自定义光标', !extras.revealOn && extras.hidden === 0 && extras.cursorLayer === 0, show(extras))
 
   const light = await measureLight(page, await captureStage(page), state.header.bottom * 0.75)
   if (visual === 'webgl') {
@@ -1293,7 +1109,7 @@ async function checkStoryStatic(page, group, gpu) {
 
 /**
  * 首屏的滚动叙事（系统没有开启「减少动态效果」，并且有硬件 WebGL）：
- * 画面固定在视口里，滚到哪一段就演到哪一步。顺带核对入场动效、自定义光标，以及画面滚出屏幕后停止重绘。
+ * 画面固定在视口里，滚到哪一段就演到哪一步。顺带核对换页后画面撤掉、入场动效和自定义光标。
  */
 async function checkStoryAnimated(browser, url, group, mode, viewport) {
   const label = viewport.label
@@ -1316,12 +1132,8 @@ async function checkStoryAnimated(browser, url, group, mode, viewport) {
   // 刚打开，还没有滚动，也没有动过鼠标。
   const opened = await readStory(page)
   const openedExtras = await page.evaluate(() => {
-    const reveals = [...document.querySelectorAll('[data-reveal]')]
-    const below = reveals.filter((element) => element.getBoundingClientRect().top > window.innerHeight)
     return {
       revealOn: document.documentElement.classList.contains('reveal-on'),
-      below: below.length,
-      belowHidden: below.filter((element) => getComputedStyle(element).opacity === '0').length,
       cursorLayer: document.querySelectorAll('[data-cursor-layer]').length,
       cursorOn: document.documentElement.classList.contains('cursor-on'),
       nativeCursor: getComputedStyle(document.body).cursor,
@@ -1394,18 +1206,28 @@ async function checkStoryAnimated(browser, url, group, mode, viewport) {
   const problems = await findTextProblems(page)
   check(group, `${label}：有动画时页面同样没有横向溢出，文字没有被裁切`, overflow.page <= 0 && problems.length === 0, show({ overflow: overflow.page, problems: problems.slice(0, 4) }))
 
-  // 这几段完全滚出视口之后（演示区的顶端越过了视口顶端）。
-  await page.evaluate(() => window.scrollTo({ top: document.getElementById('demo').getBoundingClientRect().top + window.scrollY + 60, behavior: 'instant' }))
-  await page.waitForTimeout(800)
-  const atDemo = await readStory(page)
-  check(group, `${label}：滚过这几段、进入产品演示后，页眉加上半透明的底`, atDemo.header.solid === 'true' && atDemo.header.alpha >= 0.5, show(atDemo.header))
-
-  await page.evaluate(() => document.getElementById('contact').scrollIntoView({ behavior: 'instant', block: 'start' }))
+  // 换到别的页面：首页的画面撤掉，不再重绘；新页面的区块滚进视口时淡入。
+  await markStay(page)
+  if (mode === 'mobile') await page.click('.menu-toggle')
+  await page.click('#site-nav .site-nav__link[href="/scenarios"]')
+  await page.waitForTimeout(150)
+  const away = await readPage(page)
+  const arriving = await page.evaluate(() => {
+    const reveals = [...document.querySelectorAll('[data-reveal]')]
+    const below = reveals.filter((element) => element.getBoundingClientRect().top > window.innerHeight)
+    return {
+      total: reveals.length,
+      // 还没有完全显示出来的：在屏幕里的正在淡入，在屏幕下方的还藏着。
+      pending: reveals.filter((element) => getComputedStyle(element).opacity !== '1').length,
+      below: below.length,
+      belowHidden: below.filter((element) => getComputedStyle(element).opacity === '0').length,
+    }
+  })
   await page.waitForTimeout(800)
   const framesOff = await countFrames(page, 600)
-  check(group, `${label}：画面在屏幕上时持续重绘，滚出屏幕后停止重绘`, framesOn >= 12 && framesOff <= 2, show({ framesOn, framesOff }))
+  check(group, `${label}：首页的画面在屏幕上时持续重绘；换到别的页面后画面撤掉、停止重绘，页眉加上半透明的底`, framesOn >= 12 && framesOff <= 2 && away.path === '/scenarios' && away.canvas === 0 && away.solid === 'true' && away.stayed, show({ framesOn, framesOff, away }))
 
-  // 入场动效：从上到下把页面滚一遍。
+  // 入场动效：从上到下把这一页滚一遍。
   const sweep = await page.evaluate(async () => {
     const pause = (duration) => new Promise((resolve) => setTimeout(resolve, duration))
     const step = Math.round(window.innerHeight * 0.6)
@@ -1422,10 +1244,17 @@ async function checkStoryAnimated(browser, url, group, mode, viewport) {
   })
   check(
     group,
-    `${label}：各区块滚进视口时淡入：刚打开时下方的区块是隐藏的，滚到之后全部显示出来`,
-    openedExtras.revealOn && openedExtras.below >= 10 && openedExtras.belowHidden === openedExtras.below && sweep.total >= 10 && sweep.shown === sweep.total,
-    show({ opened: openedExtras, sweep }),
+    `${label}：换页后各区块淡入：刚换过来时还没有显示完（屏幕下方的区块是藏着的），滚一遍之后全部显示出来`,
+    openedExtras.revealOn && arriving.pending >= 1 && arriving.belowHidden === arriving.below && sweep.total >= 3 && sweep.total === arriving.total && sweep.shown === sweep.total,
+    show({ arriving, sweep }),
   )
+
+  // 回到首页，画面重新建起来。
+  await page.click('[data-site-header] .site-header__brand')
+  const rebuilt = await storyReady(page)
+  await page.waitForTimeout(2800)
+  const lightAgain = await measureLight(page, await captureStage(page))
+  check(group, `${label}：从别的页面回到首页，三维画面重新出现`, rebuilt === 'webgl' && lightAgain.height >= 150 && (await readPage(page)).stayed, show({ rebuilt, height: lightAgain.height }))
 
   if (mode === 'desktop') {
     const readCursor = () =>
@@ -1444,7 +1273,7 @@ async function checkStoryAnimated(browser, url, group, mode, viewport) {
           ring: middle(ring),
           ringSize: Math.round(ring.getBoundingClientRect().width),
           opacity: getComputedStyle(document.querySelector('[data-cursor-layer]')).opacity,
-          fieldCursor: getComputedStyle(document.querySelector('#contact textarea')).cursor,
+          fieldCursor: document.querySelector('#contact textarea') ? getComputedStyle(document.querySelector('#contact textarea')).cursor : '',
         }
       })
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
@@ -1463,11 +1292,16 @@ async function checkStoryAnimated(browser, url, group, mode, viewport) {
     await page.waitForTimeout(800)
     const onButton = await readCursor()
     check(group, `${label}：移到按钮上，圆环放大`, onButton.kind === 'action' && onButton.ringSize >= 48, show(onButton))
+    // 换到洽谈试点页，自定义光标跟着过去。
+    await page.click('[data-site-header] .site-nav__cta a')
     await page.evaluate(() => document.querySelector('#contact textarea').scrollIntoView({ behavior: 'instant', block: 'center' }))
     await page.hover('#contact textarea')
     await page.waitForTimeout(700)
     const inField = await readCursor()
-    check(group, `${label}：移进输入框，自定义光标收起，交还系统的文字光标`, inField.kind === 'text' && inField.opacity === '0' && inField.fieldCursor !== 'none', show(inField))
+    check(group, `${label}：换到洽谈试点页，移进输入框，自定义光标收起，交还系统的文字光标`, inField.kind === 'text' && inField.opacity === '0' && inField.fieldCursor !== 'none', show(inField))
+    await page.click('[data-site-header] .site-header__brand')
+    await storyReady(page)
+    await page.waitForTimeout(2800)
 
     // 页面开着的时候，在系统里打开、再关掉「减少动态效果」。
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
@@ -1569,16 +1403,13 @@ async function checkStoryFallback(browser, url, group, mode, viewport) {
     }),
   )
   const offlineState = await readStory(offline.page)
-  await offline.page.click('.story__actions a[href="#demo"]')
-  await settle(offline.page)
-  const reached = anchorOk(await anchorOffset(offline.page, 'demo'), 'demo')
-  await offline.page.click('[data-issue="B"]')
-  const demo = await readDemo(offline.page)
+  await offline.page.click('.story__actions a[href="/about"]')
+  const reached = await readPage(offline.page)
   check(
     group,
-    `${label}：三维场景的脚本加载失败时，同样换成线稿；首屏按钮和演示照常可用，页面自己没有出错`,
-    blocked >= 1 && offline.visual === 'fallback' && offlineState.fallback !== null && offlineState.animated === 'false' && reached && demo.issue === 'B' && offline.pageErrors.length === 0,
-    show({ blocked, visual: offline.visual, animated: offlineState.animated, reached, issue: demo.issue, pageErrors: offline.pageErrors }),
+    `${label}：三维场景的脚本加载失败时，同样换成线稿；首屏按钮照常可以换页，页面自己没有出错`,
+    blocked >= 1 && offline.visual === 'fallback' && offlineState.fallback !== null && offlineState.animated === 'false' && reached.path === '/about' && same(reached.h1, ['关于我们']) && offline.pageErrors.length === 0,
+    show({ blocked, visual: offline.visual, animated: offlineState.animated, reached, pageErrors: offline.pageErrors }),
   )
   await offline.context.close()
 }
@@ -1628,29 +1459,24 @@ async function checkMotion(browser, url, group) {
   const read = async (reducedMotion) => {
     const context = await browser.newContext({ ...VIEWPORTS.desktop.context, reducedMotion })
     const page = await context.newPage()
-    await page.goto(url, { waitUntil: 'networkidle' })
+    await openPage(page, url, '/services')
     const value = await page.evaluate(() => ({
       scroll: getComputedStyle(document.documentElement).scrollBehavior,
       transition: getComputedStyle(document.querySelector('.btn')).transitionDuration,
+      reveal: getComputedStyle(document.querySelector('[data-reveal]')).transitionDuration,
     }))
-    let animation = ''
-    if (reducedMotion === 'reduce') {
-      await page.click('[data-cite="contract"]')
-      animation = await page.$eval('.material.is-located', (element) => getComputedStyle(element).animationDuration)
-    } else {
-      // 默认设置下锚点是平滑滚动的，滚动结束后同样要给页眉留出高度。
-      await page.click('[data-site-header] .site-nav__link[href="#research"]')
-      await settle(page)
-      value.offset = await anchorOffset(page, 'research')
-    }
+    // 换页时直接到新页面的顶端，不做一段长长的滚动。
+    await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }))
+    await page.click('footer nav a[href="/about"]')
+    value.scrollYAfter = await page.evaluate(() => Math.round(window.scrollY))
     await context.close()
-    return { ...value, animation }
+    return value
   }
   const normal = await read('no-preference')
   const reduced = await read('reduce')
-  check(group, '默认设置下锚点平滑滚动，停下后同样避开页眉', normal.scroll === 'smooth' && anchorOk(normal.offset, 'research'), show(normal))
   const nearZero = (value) => value.split(',').every((part) => parseFloat(part) <= 0.001)
-  check(group, '系统开启「减少动态效果」时，滚动、过渡和定位闪烁都关闭', reduced.scroll === 'auto' && nearZero(reduced.transition) && nearZero(reduced.animation), show(reduced))
+  check(group, '默认设置下有过渡动效；换页时直接到新页面顶端', !nearZero(normal.transition) && !nearZero(normal.reveal) && normal.scrollYAfter === 0, show(normal))
+  check(group, '系统开启「减少动态效果」时，滚动、过渡和入场动效都关闭', reduced.scroll === 'auto' && nearZero(reduced.transition) && nearZero(reduced.reveal) && reduced.scrollYAfter === 0, show(reduced))
 }
 
 /** 整页截图每一段的高度上限，单位是设备像素。 */
@@ -1742,7 +1568,7 @@ async function takeScreenshots(browser, url, gpu) {
     const prefix = mode === 'desktop' ? 'desktop-1440' : 'mobile-390'
 
     await shoot(page, `${prefix}-first-screen.png`)
-    await shootFullPage(page, `${prefix}-full.png`, viewport.label)
+    await shootFullPage(page, `${prefix}-home.png`, `${viewport.label} 首页`)
 
     if (mode === 'mobile') {
       await page.click('.menu-toggle')
@@ -1750,43 +1576,13 @@ async function takeScreenshots(browser, url, gpu) {
       await page.click('.menu-toggle')
     }
 
-    // 适用场景、团队介绍：各拍一张，标题露在页眉下方。
-    for (const id of ['scenarios', 'team']) {
-      await page.evaluate((sectionId) => {
-        const header = document.querySelector('[data-site-header]').getBoundingClientRect().height
-        const top = document.getElementById(sectionId).getBoundingClientRect().top + window.scrollY
-        window.scrollTo(0, top - header)
-      }, id)
-      // 导航里「当前区块」的标记是滚动之后才更新的，等它跟上再拍。
-      await page.waitForFunction((sectionId) => document.querySelector('.site-nav__link[aria-current="true"]')?.getAttribute('href') === `#${sectionId}`, id, { timeout: 3000 }).catch(() => {})
-      await shoot(page, `${prefix}-${id}.png`)
+    // 五个分页各拍一张整页。
+    for (const target of SPEC.pages) {
+      if (target.section === null) continue
+      await openPage(page, url, target.path)
+      await page.evaluate(() => document.fonts.ready)
+      await shootFullPage(page, `${prefix}-${target.section}.png`, `${viewport.label} ${target.path}`)
     }
-    await page.evaluate(() => window.scrollTo(0, 0))
-
-    // 演示交互后的状态：加入验收单，并从草稿定位到验收单。
-    await page.click('[data-action="add-acceptance"]')
-    await page.click('[data-cite="acceptance"]')
-    await page.evaluate(() => document.querySelector('.demo').scrollIntoView({ block: 'start' }))
-    if (mode === 'desktop') {
-      await page.evaluate(() => window.scrollBy(0, -16))
-      await shoot(page, `${prefix}-demo-reviewed.png`)
-    } else {
-      await page.evaluate(() => document.getElementById('demo-material-acceptance').scrollIntoView({ block: 'center' }))
-      await shoot(page, `${prefix}-demo-reviewed.png`)
-    }
-
-    // 事项 B：日期冲突。
-    await page.click('.demo__reset')
-    await page.click('[data-issue="B"]')
-    if (mode === 'desktop') {
-      await page.evaluate(() => {
-        document.querySelector('.demo').scrollIntoView({ block: 'start' })
-        window.scrollBy(0, -16)
-      })
-    } else {
-      await page.evaluate(() => document.getElementById('demo-draft').scrollIntoView({ block: 'start' }))
-    }
-    await shoot(page, `${prefix}-demo-date-conflict.png`)
     await context.close()
 
     // 首屏叙事的四个画面：剑垂下来、散开、聚成小模型、连成网络。
@@ -1809,7 +1605,7 @@ async function takeScreenshots(browser, url, gpu) {
   return saved
 }
 
-/** 构建产物（页面、脚本、样式、图标）里不应留有旧品牌名或律所措辞。 */
+/** 构建产物（页面、脚本、样式、图标）里不应留有旧品牌名、律所措辞或产品演示的字样。 */
 function checkBundle(group) {
   const assets = readdirSync(path.join(distDir, 'assets'))
   const read = (file) => readFileSync(path.join(distDir, file), 'utf8')
@@ -1817,12 +1613,15 @@ function checkBundle(group) {
   // 字体是二进制文件，只在文字类的文件里找旧字样。
   const files = ['index.html', 'favicon.svg', ...assets.filter((name) => TEXT_FILE.test(name)).map((name) => `assets/${name}`)]
   const leftovers = files.flatMap((file) => findRetired(read(file)).map((word) => `${file}：${word}`))
-  check(group, `构建产物里的 ${files.length} 个页面、脚本、样式和图标文件都没有旧品牌名或律所措辞`, leftovers.length === 0, leftovers.join('；'))
+  check(group, `构建产物里的 ${files.length} 个页面、脚本、样式和图标文件都没有旧品牌名、律所措辞或产品演示的字样`, leftovers.length === 0, leftovers.join('；'))
   const html = read('index.html')
   check(group, '关闭 JavaScript 时也能看到品牌名、口号和页面描述', html.includes(`<h1>${SPEC.title}</h1>`) && html.includes('各行各业'), html.slice(html.indexOf('<noscript>'), html.indexOf('</noscript>')).replace(/\s+/g, ' ').slice(0, 160))
 
+  const absolute = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1])
+  check(group, '页面里的脚本、样式、图标都从域名根目录取（/about 这类地址下也能取到）', absolute.length >= 3 && absolute.every((href) => href.startsWith('/') && !href.startsWith('//')), show(absolute))
+
   // 首屏先出文字：三维引擎不在页面一打开就下载的脚本里，而是单独一个文件，用到时才取。
-  const eager = [...html.matchAll(/(?:src|href)="\.\/assets\/([^"]+\.js)"/g)].map((match) => match[1])
+  const eager = [...html.matchAll(/(?:src|href)="\/assets\/([^"]+\.js)"/g)].map((match) => match[1])
   const lazy = assets.filter((name) => name.endsWith('.js') && !eager.includes(name))
   const hasEngine = (name) => read(`assets/${name}`).includes('THREE.')
   const eagerSize = eager.reduce((total, name) => total + size(`assets/${name}`), 0)
@@ -1836,7 +1635,7 @@ function checkBundle(group) {
   // 英文字体随站点自带，不向第三方字体服务发请求。
   const fonts = assets.filter((name) => name.endsWith('.woff2'))
   const styles = assets.filter((name) => name.endsWith('.css')).map((name) => read(`assets/${name}`)).join('\n')
-  const preloaded = html.match(/<link rel="preload" as="font" type="font\/woff2" href="\.\/assets\/([^"]+)" crossorigin/)?.[1]
+  const preloaded = html.match(/<link rel="preload" as="font" type="font\/woff2" href="\/assets\/([^"]+)" crossorigin/)?.[1]
   check(
     group,
     '英文字体只有一个文件，随站点自带，并在页面头部预先加载；页面和样式里没有第三方字体服务的地址',
@@ -1884,8 +1683,21 @@ async function checkDeployment(url, group) {
   const license = await fetch(new URL(FONT_LICENSE, url))
   check(group, '字体的许可文件能取到', license.status === 200 && /SIL Open Font License/i.test(await license.text()), `状态码 ${license.status}`)
 
-  check(group, '线上的页面、脚本和样式里没有旧品牌名或律所措辞', leftovers.length === 0, leftovers.join('；'))
+  check(group, '线上的页面、脚本和样式里没有旧品牌名、律所措辞或产品演示的字样', leftovers.length === 0, leftovers.join('；'))
   check(group, `线上页面标题为「${SPEC.title}」`, html.includes(`<title>${SPEC.title}</title>`), html.match(/<title>[^<]*<\/title>/)?.[0] ?? '')
+
+  // 五个分页的地址都要能直接打开（服务器把它们指到同一个页面，由页面自己显示对应的内容）。
+  const routes = []
+  for (const target of SPEC.pages) {
+    if (target.section === null) continue
+    const direct = await fetch(at(url, target.path), { redirect: 'manual' })
+    const body = await direct.text()
+    const slash = await fetch(`${at(url, target.path)}/`, { redirect: 'manual' })
+    routes.push({ path: target.path, status: direct.status, same: body === html, slash: slash.status, to: slash.headers.get('location') ?? '' })
+  }
+  check(group, '五个分页的地址都直接返回 200；末尾多一个斜杠时转到不带斜杠的地址', routes.every((route) => route.status === 200 && route.same && [301, 308].includes(route.slash) && route.to.endsWith(route.path)), show(routes))
+  const missing = await fetch(at(url, '/no-such-page'), { redirect: 'manual' })
+  check(group, '不存在的地址返回 404', missing.status === 404, `状态码 ${missing.status}`)
 
   const robots = header('x-robots-tag')
   console.log(`  · 搜索引擎收录：${robots.includes('noindex') ? '响应头带 noindex，不会被收录' : '没有 noindex，可以被搜索引擎收录'}`)
@@ -1988,40 +1800,34 @@ async function run({ mainUrl, altUrl, live }) {
       })
       await page.goto(mainUrl, { waitUntil: 'networkidle' })
 
-      section(`【${viewport.label}】页面基础`)
-      await checkBasics(page, `${viewport.label}·基础`)
+      section(`【${viewport.label}】首页与各分页的内容`)
+      await checkBasics(page, `${viewport.label}·基础`, mainUrl)
 
       section(`【${viewport.label}】首屏画面（减少动态效果）`)
       await checkStoryStatic(page, `${viewport.label}·首屏`, gpu)
 
-      section(`【${viewport.label}】清单 1：导航与区块入口`)
-      await checkNavigation(page, `${viewport.label}·导航`, mode)
+      section(`【${viewport.label}】导航与换页`)
+      await checkNavigation(page, `${viewport.label}·导航`, mode, mainUrl)
 
-      section(`【${viewport.label}】清单 2：演示交互`)
-      await page.goto(mainUrl, { waitUntil: 'networkidle' })
-      await checkDemo(page, `${viewport.label}·演示`, mode)
-
-      section(`【${viewport.label}】清单 3：合作入口`)
-      await page.goto(mainUrl, { waitUntil: 'networkidle' })
+      section(`【${viewport.label}】洽谈试点`)
+      await openPage(page, mainUrl, '/contact')
       await checkContactSummaryMode(page, `${viewport.label}·合作`)
 
-      section(`【${viewport.label}】清单 4：版式、裁切与横向溢出`)
-      await page.goto(mainUrl, { waitUntil: 'networkidle' })
-      await checkLayout(page, `${viewport.label}·版式`, mode)
+      section(`【${viewport.label}】版式、裁切与横向溢出`)
+      await checkLayout(page, `${viewport.label}·版式`, mode, mainUrl)
 
-      section(`【${viewport.label}】清单 4：键盘完成主流程`)
-      await checkKeyboard(page, `${viewport.label}·键盘`, mode)
+      section(`【${viewport.label}】键盘完成主流程`)
+      await checkKeyboard(page, `${viewport.label}·键盘`, mode, mainUrl)
 
       section(`【${viewport.label}】对比度与无障碍`)
-      await page.goto(mainUrl, { waitUntil: 'networkidle' })
-      await checkAccessibility(page, `${viewport.label}·无障碍`, mode)
+      await checkAccessibility(page, `${viewport.label}·无障碍`, mode, mainUrl)
 
       check(`${viewport.label}·基础`, '整个过程控制台没有报错', errors.length === 0, errors.join('；'))
       check(`${viewport.label}·基础`, '整个过程页面没有向本站以外的任何地址发请求', external.length === 0, external.slice(0, 5).join('；'))
       await context.close()
     }
 
-    section('【两种宽度】首屏的滚动叙事、入场动效与光标')
+    section('【两种宽度】首屏的滚动叙事、换页、入场动效与光标')
     if (gpu) {
       for (const [mode, viewport] of Object.entries(VIEWPORTS)) {
         await checkStoryAnimated(browser, mainUrl, '首屏·动画', mode, viewport)
@@ -2038,13 +1844,13 @@ async function run({ mainUrl, altUrl, live }) {
     section('【很矮的视口】首屏不叠字')
     await checkStoryShort(browser, mainUrl, '首屏·矮视口')
 
-    section('【两种宽度】清单 3：复制权限受限')
+    section('【两种宽度】洽谈试点：复制权限受限')
     for (const viewport of Object.values(VIEWPORTS)) {
       await checkClipboardFallback(browser, mainUrl, '合作·权限受限', viewport)
     }
 
     if (altUrl) {
-      section('【第二套配置】清单 3：填入邮箱、Logo 和主体信息之后')
+      section('【第二套配置】填入邮箱、Logo 和主体信息之后')
       for (const viewport of Object.values(VIEWPORTS)) {
         await checkAltConfig(browser, altUrl, '第二套配置', viewport)
       }

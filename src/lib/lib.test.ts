@@ -1,31 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { splitByHighlights } from './highlight.ts'
 import { buildMailto, buildSummary, normalizeGoal, type SummaryLabels } from './pilotRequest.ts'
 import { latinLang, phrases } from './typography.ts'
-
-describe('splitByHighlights', () => {
-  const text = '4 月 12 日向乙方支付 80,000 元，摘要为咨询服务费。'
-
-  it('切开后拼回去仍是原文', () => {
-    const parts = splitByHighlights(text, ['支付 80,000 元', '咨询服务费'])
-    expect(parts.map((part) => part.text).join('')).toBe(text)
-    expect(parts.filter((part) => part.marked).map((part) => part.text)).toEqual(['支付 80,000 元', '咨询服务费'])
-  })
-
-  it('片段顺序与原文不同也按原文位置处理', () => {
-    const parts = splitByHighlights(text, ['咨询服务费', '4 月 12 日'])
-    expect(parts.filter((part) => part.marked).map((part) => part.text)).toEqual(['4 月 12 日', '咨询服务费'])
-  })
-
-  it('找不到的片段和空片段被忽略', () => {
-    expect(splitByHighlights(text, ['不存在', ''])).toEqual([{ text, marked: false }])
-  })
-
-  it('重叠的片段只保留先出现的', () => {
-    const parts = splitByHighlights(text, ['支付 80,000 元', '80,000 元，摘要'])
-    expect(parts.filter((part) => part.marked).map((part) => part.text)).toEqual(['支付 80,000 元'])
-  })
-})
 
 const labels: SummaryLabels = {
   heading: '【试点需求摘要】',

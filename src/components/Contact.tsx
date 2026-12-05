@@ -105,9 +105,9 @@ export function Contact() {
       <div className="container split">
         <header className="section__head split__head" data-reveal>
           <p className="eyebrow">{contact.eyebrow}</p>
-          <h2 className="section__title" id="contact-title">
+          <h1 className="section__title" id="contact-title">
             {contact.title}
-          </h2>
+          </h1>
           <p className="section__lead">{contact.lead}</p>
 
           {email && (
@@ -139,7 +139,7 @@ export function Contact() {
         </header>
 
         <form className="pilot" onSubmit={onSubmit} data-contact-mode={email ? 'email' : 'summary'} data-reveal>
-          <h3 className="pilot__title">{form.title}</h3>
+          <h2 className="pilot__title">{form.title}</h2>
 
           <fieldset className="pilot__group">
             <legend className="pilot__legend">{form.industry.legend}</legend>

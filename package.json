@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Damox 官网：单页结构，面向各行业，含一个使用虚构材料的材料核对演示",
+  "description": "Damox 官网：首页加五个分页，面向各行业",
   "engines": {
     "node": "^20.19.0 || ^22.12.0 || ^24.0.0 || ^26.0.0"
   },

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { siteConfig } from '../config/site.ts'
-import { nav, sectionIds } from '../content/copy.ts'
-import { useActiveSection } from '../hooks/useActiveSection.ts'
+import { nav } from '../content/copy.ts'
 import { useMediaQuery } from '../hooks/useMediaQuery.ts'
+import { usePage } from '../lib/router.ts'
+import { PageLink } from './PageLink.tsx'
 import { IconClose, IconMenu } from './icons.tsx'
 import { Logo } from './Logo.tsx'
 import './Header.css'
@@ -13,12 +14,12 @@ const WIDE_QUERY = '(min-width: 900px)'
 export function Header() {
   const [open, setOpen] = useState(false)
   const isWide = useMediaQuery(WIDE_QUERY)
-  const activeId = useActiveSection(sectionIds)
+  const page = usePage()
   const headerRef = useRef<HTMLElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
 
-  // 页眉压在首屏画面上时是透明的，滚过首屏那几段之后才加上半透明的底。
-  const [overStory, setOverStory] = useState(() => typeof IntersectionObserver !== 'undefined')
+  // 首页上，页眉压在首屏画面上时是透明的，滚过首屏那几段之后才加上半透明的底；其余页面一直有底。
+  const [overStory, setOverStory] = useState(() => page === 'home' && typeof IntersectionObserver !== 'undefined')
 
   // 屏幕变宽后导航直接横排显示，把展开状态清掉，免得再变窄时菜单自己弹出来。
   if (isWide && open) setOpen(false)
@@ -27,7 +28,7 @@ export function Header() {
     const story = document.querySelector('[data-story]')
     if (typeof IntersectionObserver === 'undefined') return
     if (!story) {
-      // 页面上没有首屏那几段（正常不会发生）：页眉直接用实底。
+      // 这一页没有首屏那几段：页眉直接用实底。
       const frame = requestAnimationFrame(() => setOverStory(false))
       return () => cancelAnimationFrame(frame)
     }
@@ -37,7 +38,7 @@ export function Header() {
     })
     observer.observe(story)
     return () => observer.disconnect()
-  }, [])
+  }, [page])
 
   useEffect(() => {
     if (!open) return
@@ -64,20 +65,20 @@ export function Header() {
   return (
     <header className="site-header" ref={headerRef} data-site-header data-solid={!overStory || open}>
       <div className="container site-header__bar">
-        <a
+        <PageLink
           className="site-header__brand"
-          href="#top"
+          to="home"
           aria-label={`${siteConfig.brandName}，${nav.homeLabel}`}
           onClick={close}
         >
           <Logo />
-        </a>
+        </PageLink>
 
         {/* 手机上的「洽谈试点」和菜单按钮。排在导航前面，展开后按 Tab 能直接进入菜单。 */}
         <div className="site-header__mobile">
-          <a className="btn btn--secondary btn--sm" href={`#${nav.cta.id}`} onClick={close}>
+          <PageLink className="btn btn--secondary btn--sm" to={nav.cta.page} onClick={close}>
             {nav.cta.label}
-          </a>
+          </PageLink>
           <button
             ref={toggleRef}
             type="button"
@@ -94,21 +95,26 @@ export function Header() {
         <nav id="site-nav" className="site-nav" aria-label={nav.ariaLabel} data-open={open}>
           <ul className="site-nav__list">
             {nav.links.map((link) => (
-              <li key={link.id}>
-                <a
+              <li key={link.page}>
+                <PageLink
                   className="site-nav__link"
-                  href={`#${link.id}`}
-                  aria-current={activeId === link.id ? 'true' : undefined}
+                  to={link.page}
+                  aria-current={page === link.page ? 'page' : undefined}
                   onClick={close}
                 >
                   {link.label}
-                </a>
+                </PageLink>
               </li>
             ))}
             <li className="site-nav__cta">
-              <a className="btn btn--secondary btn--sm" href={`#${nav.cta.id}`} onClick={close}>
+              <PageLink
+                className="btn btn--secondary btn--sm"
+                to={nav.cta.page}
+                aria-current={page === nav.cta.page ? 'page' : undefined}
+                onClick={close}
+              >
                 {nav.cta.label}
-              </a>
+              </PageLink>
             </li>
           </ul>
         </nav>

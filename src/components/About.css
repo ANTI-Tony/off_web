@@ -3,14 +3,23 @@
   margin-inline: auto;
 }
 
-/* 一段介绍：字号比正文大一档，行距放宽，读起来像一封短信。 */
+/* 自述：字号比正文大一档，行距放宽，读起来像一封短信。 */
 .about__text {
   color: var(--c-ink);
   font-size: 1.125rem;
   line-height: 2;
 }
 
-/* 落款：品牌名和口号。 */
+.about__text + .about__text {
+  margin-top: 1.5em;
+}
+
+.about__text strong {
+  color: var(--c-white);
+  font-weight: 600;
+}
+
+/* 落款：品牌名和一句话。 */
 .about__sign {
   display: flex;
   flex-wrap: wrap;
@@ -30,10 +39,10 @@
 }
 
 .about__slogan {
-  color: var(--c-ink-3);
-  font-size: 0.9375rem;
-  font-weight: 300;
-  letter-spacing: 0.12em;
+  color: var(--c-ink-2);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
 }
 
 @media (min-width: 720px) {

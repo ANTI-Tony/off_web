@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { siteConfig } from '../config/site.ts'
 import { hero, story } from '../content/copy.ts'
 import { useMediaQuery } from '../hooks/useMediaQuery.ts'
+import { PageLink } from './PageLink.tsx'
 import { latinLang, phrases } from '../lib/typography.ts'
 import type { StoryLayout, SwordScene } from '../three/SwordScene.ts'
-import { IconArrowDown } from './icons.tsx'
+import { IconArrowRight } from './icons.tsx'
 import { SwordFallback } from './SwordFallback.tsx'
 import './Story.css'
 
 /**
- * 首屏和它下面的三段叙事。
+ * 首页：首屏和它下面的三段叙事。
  *
  * 画面（three.js 画的那把剑）固定在视口里，文字照常随页面滚动；
  * 滚到哪一段，画面就演到哪一步。文字都在正常的文档流里，不劫持滚动，
@@ -239,13 +240,13 @@ export function Story() {
             </p>
             <p className="story__lead">{hero.lead}</p>
             <div className="story__actions">
-              <a className="btn btn--primary" href={`#${hero.primary.target}`}>
+              <PageLink className="btn btn--primary" to={hero.primary.page}>
                 {hero.primary.label}
-                <IconArrowDown />
-              </a>
-              <a className="btn btn--secondary" href={`#${hero.secondary.target}`}>
+                <IconArrowRight />
+              </PageLink>
+              <PageLink className="btn btn--secondary" to={hero.secondary.page}>
                 {hero.secondary.label}
-              </a>
+              </PageLink>
             </div>
           </div>
         </div>
