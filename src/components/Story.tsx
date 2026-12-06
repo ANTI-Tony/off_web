@@ -70,7 +70,7 @@ function measureLayout(stage: HTMLElement, panels: HTMLElement[]): StoryLayout {
 }
 
 export function Story() {
-  const { brandName, slogan, projectStatus } = siteConfig
+  const { brandName, slogan } = siteConfig
   const beats = story.beats(brandName)
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY)
   const short = useMediaQuery(SHORT_QUERY)
@@ -227,9 +227,6 @@ export function Story() {
           }}
         >
           <div className="container story__content" data-story-content>
-            <p className="story__status">
-              <span className="tag tag--status">{projectStatus}</span>
-            </p>
             <h1 className="story__title" id="hero-title">
               {hero.titleParts.map((part) => (
                 <span key={part}>{part}</span>

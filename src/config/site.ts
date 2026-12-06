@@ -38,8 +38,6 @@ export interface SiteConfig {
    * 填入真实邮箱：合作区同时展示邮箱，并支持复制地址、打开邮件草稿。
    */
   contactEmail: string
-  /** 项目状态，显示在首屏和页脚。 */
-  projectStatus: string
   legal: {
     /** 注册主体全称。取得真实信息后填写，留空则页脚不显示。 */
     entityName: string
@@ -58,13 +56,12 @@ export const siteConfig: SiteConfig = {
   tagline,
   pageTitle: `${brandName}｜${slogan}`,
   pageDescription:
-    'Damox 为各行各业的专业团队开发可在自有设备上运行的行业小模型与本地工作台：帮团队找到支持结论的材料，看清还缺哪一份依据，最后由人确认。项目处于共建规划阶段。',
+    'Damox 为各行各业的专业团队开发可在自有设备上运行的行业小模型与本地工作台：帮团队找到支持结论的材料，看清还缺哪一份依据，最后由人确认。',
   logo: {
     src: '',
     includesWordmark: false,
   },
   contactEmail: '',
-  projectStatus: '共建规划中',
   legal: {
     entityName: '',
     icpNumber: '',

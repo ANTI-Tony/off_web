@@ -31,7 +31,7 @@ function Floor() {
 }
 
 export function Footer() {
-  const { brandName, slogan, tagline, projectStatus, legal } = siteConfig
+  const { brandName, slogan, tagline, legal } = siteConfig
   const links = [...nav.links, nav.cta]
 
   return (
@@ -60,7 +60,7 @@ export function Footer() {
       </div>
 
       <div className="container site-footer__meta">
-        <p>{footer.projectLine(tagline, projectStatus)}</p>
+        <p>{tagline}</p>
         {/* 注册主体和备案号：在 src/config/site.ts 里填入真实信息后才显示。 */}
         {(legal.entityName || legal.icpNumber) && (
           <p className="site-footer__legal">

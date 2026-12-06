@@ -50,7 +50,7 @@ export const hero = {
 
 /**
  * 首页首屏往下的三段叙事，配合画面：剑悬着 → 拆成几个小模型 → 小模型连成网络。
- * 事实部分只用已经确认的内容；「规划」二字不要去掉，这些能力还在共建规划中。
+ * 事实部分只用已经确认的内容；「规划」二字不要去掉，这部分能力还没有做出来。
  */
 export const story = {
   beats: (brandName: string) => [
@@ -215,6 +215,5 @@ export const contact = {
 
 export const footer = {
   navLabel: '页脚导航',
-  projectLine: (tagline: string, status: string) => `${tagline} · ${status}`,
   icpLink: 'https://beian.miit.gov.cn/',
 }

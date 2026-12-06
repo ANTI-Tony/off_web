@@ -9,7 +9,7 @@ function allText(value: unknown): string {
   if (typeof value === 'function') {
     // 文案里的函数只接收品牌名、状态这类字符串。
     try {
-      return allText((value as (...args: unknown[]) => unknown)(siteConfig.brandName, siteConfig.projectStatus))
+      return allText((value as (...args: unknown[]) => unknown)(siteConfig.brandName))
     } catch {
       return ''
     }

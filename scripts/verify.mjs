@@ -104,7 +104,7 @@ const SPEC = {
   summaryFooter: '—— 在 Damox 官网生成，内容未经网络提交',
   footer: ['Damox', 'Intelligent in your hand', '行业专用小模型与本地工作台'],
   // 页面和构建产物里不应再出现的字样：旧品牌名、只对律所说的话、成员职务，以及已经撤掉的产品演示。
-  retired: ['知序', '律所', '律师', '贵所', '所内', '案件', '案卷', '项目发起人', '演示', '虚构'],
+  retired: ['知序', '律所', '律师', '贵所', '所内', '案件', '案卷', '项目发起人', '演示', '虚构', '共建规划'],
 }
 
 /** 找出一段文字里残留的旧字样。「税」只允许出现在「法律与财税」这个行业名里。 */
@@ -638,7 +638,7 @@ async function checkBasics(page, group, base) {
   check(group, '首屏下面的三段（名字的由来、行业小模型、本地协作）：小标题、标题、正文与预期逐字一致', same(home.story, SPEC.story), show(home.story))
   check(group, '第一段写明名字出自达摩克利斯之剑；讲到还没做出来的本地协作时保留「规划」二字', home.story.length === 3 && home.story[0][1].includes('达摩克利斯') && home.story[0][2].startsWith(SPEC.brand) && home.story[2][2].startsWith('规划'), show(home.story.map((beat) => beat[2].slice(0, 12))))
   check(group, '首页只有首屏和这三段，其余内容各在自己的页面上，不会一路滚到底', same(home.sections, ['story']), show(home.sections))
-  check(group, '首页标注「共建规划中」', home.statusTags.includes('共建规划中'), show(home.statusTags))
+  check(group, '首页首屏不带项目状态标注', home.statusTags.length === 0, show(home.statusTags))
   check(group, '页脚含品牌名、口号与一句话定位', SPEC.footer.every((piece) => home.footer.includes(piece)), home.footer.slice(0, 80))
   check(group, `正文字号 ${home.bodyFont}px、行高 ${home.lineHeight.toFixed(2)}（要求 16–18px、约 1.7）`, home.bodyFont >= 16 && home.bodyFont <= 18 && Math.abs(home.lineHeight - 1.7) < 0.05)
 

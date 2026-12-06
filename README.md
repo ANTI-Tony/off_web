@@ -4,8 +4,6 @@ Damox（口号 *Intelligent in your hand*）的中文官网：行业专用小模
 
 线上地址：<https://www.damoxai.com>（部署在 Vercel）。
 
-项目状态：**共建规划中**。
-
 | 桌面 1440px | 手机 390px |
 |---|---|
 | ![桌面首屏](docs/screenshots/desktop-1440-first-screen.png) | <img src="docs/screenshots/mobile-390-first-screen.png" alt="手机首屏" width="300"> |
