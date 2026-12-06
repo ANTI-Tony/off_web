@@ -2,7 +2,7 @@
 
 Damox（口号 *Intelligent in your hand*）的中文官网：行业专用小模型与本地工作台，面向各行各业。站点是首页加五个分页，纯静态，没有后端，不需要账号，也不向本站以外发任何请求。
 
-线上地址：<https://damox.vercel.app>（部署在 Vercel）。
+线上地址：<https://www.damoxai.com>（部署在 Vercel）。
 
 项目状态：**共建规划中**。
 
@@ -55,7 +55,7 @@ npm run check      # 一条命令跑完：代码检查 + 单元测试 + 生产�
 
 ## 部署
 
-站点部署在 Vercel，项目名 `damox`，线上地址 <https://damox.vercel.app>。改名前的地址 `zhixu-ten.vercel.app` 还保留着，打开它会跳转到新地址。构建方式、五个分页的地址、静态文件缓存和几个安全响应头写在 `vercel.json` 里。
+站点部署在 Vercel，项目名 `damox`，线上地址 <https://www.damoxai.com>。不带 `www` 的 `damoxai.com`，以及之前用过的 `damox.vercel.app`、`zhixu-ten.vercel.app` 都会跳转到这个地址。构建方式、五个分页的地址、静态文件缓存和几个安全响应头写在 `vercel.json` 里。
 
 Vercel 项目与这个仓库关联，**推送到 `main` 就会自动发布到线上**，一般一两分钟内生效。发布进度可以在 Vercel 控制台的 Deployments 里看，或者在仓库目录运行 `npx vercel ls`。
 
@@ -73,7 +73,7 @@ npm run check
 发布后可以对线上站点再核对一遍：
 
 ```bash
-node scripts/verify.mjs --url https://damox.vercel.app/
+node scripts/verify.mjs --url https://www.damoxai.com/
 ```
 
 其他说明：
@@ -234,8 +234,7 @@ node scripts/verify.mjs --url https://damox.vercel.app/
 | 浏览器标签图标 | 临时图标（黑底上的白色字母 D） | 替换 `public/favicon.svg` |
 | 对外联系邮箱 | 未配置，洽谈试点页显示「准备试点需求」 | `src/config/site.ts` 的 `contactEmail` |
 | 注册主体全称、ICP 备案号 | 未配置，页脚不显示 | `src/config/site.ts` 的 `legal` |
-| 正式域名 | 现在用的是 Vercel 提供的 `damox.vercel.app`，还没有自己的域名。分享卡片的图片和网址要等正式域名，暂时没有加 | 在 Vercel 控制台添加域名，再在 `index.html` 补 `og:url`、`og:image` |
-| 分享预览图（建议 1200×630） | 没有 | 放进 `public/`，在 `index.html` 补 `og:image` |
+| 分享预览图（建议 1200×630） | 没有，分享卡片暂时不带图片 | 放进 `public/`，在 `index.html` 补 `og:image`（要写完整网址） |
 | 团队成员、照片 | 没有放 | 以后要加，在 `src/components/About.tsx` 和 `src/content/copy.ts` 的 `about` 里补 |
 | 合作机构、客户标志 | 没有放 | 确认可以公开后再加 |
 | 试点周期、节时目标 | 页面上没有写任何数字，共建服务整体标注为「拟议方案」 | 如果要写，写进 `src/content/copy.ts` 并保留「拟议」标注 |
