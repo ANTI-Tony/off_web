@@ -716,8 +716,9 @@ async function checkNavigation(page, group, mode, base) {
       const state = await readPage(page)
       check(group, `点击「${label}」换到 ${href}：只显示这一页，从顶端看起，不重新加载整页，导航标出当前页`, arrived(state, pageOf(href)) && same(state.current, [label]) && same(state.sections, [pageOf(href).section]), show(state))
     }
-    const side = await page.$$eval(`${header} .site-nav__cta a`, (links) => links.map((link) => [link.textContent.trim(), link.getAttribute('href'), link.target]))
-    check(group, '导航右侧的按钮是「模型社区」，在新标签页打开；页眉上没有「洽谈试点」', same(side, [[...SPEC.community, '_blank']]) && !(await page.$eval(header, (element) => element.textContent.includes('洽谈'))), show(side))
+    const side = await page.$$eval(`${header} .site-nav__link[target]`, (links) => links.map((link) => [link.textContent.trim(), link.getAttribute('href'), link.target]))
+    const buttons = await page.$$eval(`${header} .btn`, (items) => items.length)
+    check(group, '导航列表最后一项是「模型社区」，在新标签页打开；页眉右侧留空，没有按钮，也没有「洽谈试点」', same(side, [[...SPEC.community, '_blank']]) && buttons === 0 && !(await page.$eval(header, (element) => element.textContent.includes('洽谈'))), show({ side, buttons }))
   } else {
     const toggle = `${header} .menu-toggle`
     const state = () =>
@@ -759,8 +760,11 @@ async function checkNavigation(page, group, mode, base) {
     const outside = await state()
     check(group, '点菜单以外的地方也会收起', outside.expanded === 'false' && (await readPage(page)).path === '/about', show(outside))
 
-    const side = await page.$$eval(`${header} .site-header__mobile a`, (links) => links.map((link) => [link.textContent.trim(), link.getAttribute('href'), link.target]))
-    check(group, '页眉上菜单按钮旁边是「模型社区」，在新标签页打开；页眉上没有「洽谈试点」', same(side, [[...SPEC.community, '_blank']]) && !(await page.$eval(header, (element) => element.textContent.includes('洽谈'))), show(side))
+    await page.click(toggle)
+    const side = await page.$$eval(`${header} .site-nav__link[target]`, (links) => links.filter((link) => link.offsetParent !== null).map((link) => [link.textContent.trim(), link.getAttribute('href'), link.target]))
+    const buttons = await page.$$eval(`${header} .site-header__mobile a`, (items) => items.length)
+    await page.click(toggle)
+    check(group, '展开的菜单最后一项是「模型社区」，在新标签页打开；页眉上只有菜单按钮，没有「洽谈试点」', same(side, [[...SPEC.community, '_blank']]) && buttons === 0 && !(await page.$eval(header, (element) => element.textContent.includes('洽谈'))), show({ side, buttons }))
   }
 
   // 这时停在「关于我们」。往下滚一截再换页，新页面要从顶端看起。
@@ -790,7 +794,7 @@ async function checkNavigation(page, group, mode, base) {
   // 模型社区的入口：页眉、页脚、首屏次按钮、技术与研究页各一个，都在新标签页打开，不带走来源页的控制权。
   const entries = async () =>
     page.$$eval('[data-community-link]', (links) =>
-      links.filter((link) => link.offsetParent !== null).map((link) => ({
+      links.map((link) => ({
         where: link.closest('header') ? '页眉' : link.closest('footer') ? '页脚' : '正文',
         text: link.textContent.trim(),
         href: link.getAttribute('href'),
@@ -804,7 +808,7 @@ async function checkNavigation(page, group, mode, base) {
   const onHome = await entries()
   const wellFormed = (list) => list.every((entry) => entry.href === SPEC.community[1] && entry.target === '_blank' && entry.rel.includes('noopener') && entry.icon === 1 && entry.text.endsWith('（在新标签页打开）'))
   const places = (list) => list.map((entry) => entry.where)
-  check(group, '模型社区入口：页眉右侧的按钮、页脚各一个，首屏次按钮和技术与研究页各一个，都指向 damox.dev，在新标签页打开并有文字说明', wellFormed(onResearch) && wellFormed(onHome) && same(places(onResearch), ['页眉', '正文', '页脚']) && same(places(onHome), ['页眉', '正文', '页脚']) && onResearch[0].text === SPEC.community[0], show({ onResearch, onHome }))
+  check(group, '模型社区入口：导航列表、页脚各一个，首屏次按钮和技术与研究页各一个，都指向 damox.dev，在新标签页打开并有文字说明', wellFormed(onResearch) && wellFormed(onHome) && same(places(onResearch), ['页眉', '正文', '页脚']) && same(places(onHome), ['页眉', '正文', '页脚']) && onResearch[0].text === SPEC.community[0], show({ onResearch, onHome }))
 
   const footerLinks = await page.$$eval('footer nav a:not([target])', (links) => links.map((link) => link.getAttribute('href')))
   check(group, '页脚导航是四个分页，没有洽谈试点', same(footerLinks, SPEC.navLinks.map(([, href]) => href)), show(footerLinks))
@@ -889,11 +893,9 @@ async function checkKeyboard(page, group, mode, base) {
     await page.keyboard.press('Enter')
     const research = await readPage(page)
     check(group, '键盘：在导航项上回车换页', research.path === '/research' && research.focus === 'main' && research.stayed, show(research))
-    await tabUntil(page, '.site-nav__cta a', { shift: true })
-  } else {
-    await tabUntil(page, '.site-header__mobile a', { shift: true })
+    await tabUntil(page, '.site-nav__link[target]')
+    await note('模型社区')
   }
-  await note('模型社区')
 
   const weak = rings.filter((ring) => !ring.visible)
   check(group, `经过的 ${rings.length} 个控件都有清晰的焦点线`, weak.length === 0, show(weak))
@@ -1334,7 +1336,8 @@ async function checkMotion(browser, url, group) {
   const read = async (reducedMotion) => {
     const context = await browser.newContext({ ...VIEWPORTS.desktop.context, reducedMotion })
     const page = await context.newPage()
-    await openPage(page, url, '/services')
+    // 技术与研究页上有按钮（模型社区入口），用它看过渡动效。
+    await openPage(page, url, '/research')
     const value = await page.evaluate(() => ({
       scroll: getComputedStyle(document.documentElement).scrollBehavior,
       transition: getComputedStyle(document.querySelector('.btn')).transitionDuration,

@@ -24,7 +24,7 @@ Damox（口号 *Intelligent in your hand*）的中文官网：行业专用小模
 | 技术与研究 | `/research` | 三个长期研究方向 |
 | 关于我们 | `/about` | 公司的一段自述 |
 
-模型社区（<https://damox.dev/explore>）是另一个站点。页眉右侧的按钮、页脚、首屏次按钮和技术与研究页底部各有一个入口，都在新标签页打开；地址在 `src/config/site.ts` 的 `communityUrl`，文字在 `src/content/copy.ts` 的 `community`。
+模型社区（<https://damox.dev/explore>）是另一个站点。导航列表末尾、页脚、首屏次按钮和技术与研究页底部各有一个入口，都在新标签页打开；地址在 `src/config/site.ts` 的 `communityUrl`，文字在 `src/content/copy.ts` 的 `community`。
 
 每个页面只显示自己的内容，不会从首页一路滚到底。换页不重新加载整页，浏览器的前进、后退照常可用，每个地址都可以直接打开或收藏。分页之前发出去的旧链接（带 `#team` 这类锚点）会转到对应的页面。原来的「洽谈试点」页已经取消，`/contact` 会转回首页。
 

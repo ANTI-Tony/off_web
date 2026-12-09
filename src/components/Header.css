@@ -115,6 +115,12 @@
   transition: color 0.2s ease;
 }
 
+.site-nav__link--external .icon {
+  margin-left: 0.25rem;
+  color: var(--c-ink-3);
+  font-size: 0.9em;
+}
+
 /* 当前所在的区块：文字变白，后面加一个小圆点（不只靠颜色区分）。 */
 .site-nav__link[aria-current='page'] {
   color: var(--c-white);
@@ -127,10 +133,6 @@
   border-radius: 50%;
   background: var(--c-white);
   content: '';
-}
-
-.site-nav__cta {
-  display: none;
 }
 
 /* 桌面：导航横排在页眉里，手机专用的按钮隐藏。 */
@@ -173,10 +175,6 @@
     margin: 0 0 0 -2.5px;
   }
 
-  .site-nav__cta {
-    display: block;
-    margin-left: auto;
-  }
 }
 
 @media (hover: hover) {
