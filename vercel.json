@@ -4,9 +4,16 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/contact",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
-      "source": "/(scenarios|services|research|about|contact)",
+      "source": "/(scenarios|services|research|about)",
       "destination": "/index.html"
     }
   ],

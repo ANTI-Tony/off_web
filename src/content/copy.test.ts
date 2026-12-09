@@ -75,15 +75,10 @@ describe('通用定位', () => {
     expect(withoutIndustryName).not.toContain('税')
   })
 
-  it('适用场景覆盖多个行业，合作表单可选的行业与之对应，并留有「其他行业」', () => {
+  it('适用场景覆盖多个行业，名称不重复', () => {
     const names = copy.scenarios.items.map((item) => item.name)
     expect(names.length).toBeGreaterThanOrEqual(5)
     expect(new Set(names).size).toBe(names.length)
-    const options = copy.contact.form.industry.options
-    expect(options.at(-1)).toBe('其他行业')
-    for (const option of options.slice(0, -1)) {
-      expect(names, `表单里的「${option}」应出现在适用场景里`).toContain(option)
-    }
   })
 
   it('适用场景写明是举例，不是客户或案例', () => {
@@ -93,9 +88,9 @@ describe('通用定位', () => {
 })
 
 describe('导航与分页', () => {
-  it('导航四项加一个「洽谈试点」，没有产品演示', () => {
+  it('导航四项，没有产品演示，也没有洽谈试点', () => {
     expect(copy.nav.links.map((link) => link.label)).toEqual(['适用场景', '共建服务', '技术与研究', '关于我们'])
-    expect(copy.nav.cta.page).toBe('contact')
+    expect(siteText).not.toMatch(/洽谈|contact/)
     expect(siteText).not.toMatch(/演示|虚构/)
   })
 

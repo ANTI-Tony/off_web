@@ -2,7 +2,7 @@
 /**
  * 验收脚本：对生产构建（dist/）逐项核对验收清单，并重拍桌面和手机截图。
  *
- * 站点是首页加五个分页（适用场景、共建服务、技术与研究、关于我们、洽谈试点）。
+ * 站点是首页加四个分页（适用场景、共建服务、技术与研究、关于我们）。
  * 首页是黑底上一把悬着的剑（三维画面）和随滚动变化的三段叙事；其余每页一个区块。
  * 脚本逐页核对文案、导航与换页、合作表单、版式、键盘操作、无障碍，
  * 以及首页画面、滚动叙事、入场动效、自定义光标和各种降级情况。
@@ -39,14 +39,13 @@ const SPEC = {
   brand: 'Damox',
   slogan: 'Intelligent in your hand',
   title: 'Damox｜Intelligent in your hand',
-  // 页眉导航：名称、地址。「洽谈试点」是导航右侧的按钮，单独列。
+  // 页眉导航：名称、地址。导航右侧的按钮是模型社区的入口，见下面的 community。
   navLinks: [
     ['适用场景', '/scenarios'],
     ['共建服务', '/services'],
     ['技术与研究', '/research'],
     ['关于我们', '/about'],
   ],
-  cta: ['洽谈试点', '/contact'],
   // 每个页面：地址、浏览器标题、页面标题（一级标题）、区块的 id
   pages: [
     { path: '/', title: 'Damox｜Intelligent in your hand', h1: '把智能，握在自己手里。', section: null },
@@ -54,7 +53,6 @@ const SPEC = {
     { path: '/services', title: '共建服务｜Damox', h1: '与你的团队共同完成一个试点', section: 'services' },
     { path: '/research', title: '技术与研究｜Damox', h1: '我们研究什么', section: 'research' },
     { path: '/about', title: '关于我们｜Damox', h1: '关于我们', section: 'about' },
-    { path: '/contact', title: '洽谈试点｜Damox', h1: '从你们的一类重复工作开始', section: 'contact' },
   ],
   heroTitle: '把智能，握在自己手里。',
   heroLead: '为各行各业的专业团队，开发在本地运行的行业小模型。',
@@ -100,13 +98,9 @@ const SPEC = {
   ],
   aboutStrong: ['让每个人都能拥有自己的 AI 模型。'],
   aboutSign: ['Damox', '智能在你手中。'],
-  contactLead: '告诉我们哪类工作最费时间，以及资料需要在哪些设备上处理。',
-  industries: ['法律与财税', '金融与保险', '制造与供应链', '零售与电商', '医疗与健康', '其他行业'],
-  environments: ['办公电脑', '内部服务器', '手机查看与确认'],
-  summaryFooter: '—— 在 Damox 官网生成，内容未经网络提交',
   footer: ['Damox', 'Intelligent in your hand', '行业专用小模型与本地工作台'],
   // 页面和构建产物里不应再出现的字样：旧品牌名、只对律所说的话、成员职务，以及已经撤掉的产品演示。
-  retired: ['知序', '律所', '律师', '贵所', '所内', '案件', '案卷', '项目发起人', '演示', '虚构', '共建规划'],
+  retired: ['知序', '律所', '律师', '贵所', '所内', '案件', '案卷', '项目发起人', '演示', '虚构', '共建规划', '洽谈'],
 }
 
 /** 找出一段文字里残留的旧字样。「税」只允许出现在「法律与财税」这个行业名里。 */
@@ -118,7 +112,6 @@ function findRetired(text) {
 
 /** 第二套配置：用来验证填入邮箱、Logo、主体信息之后的表现。只用于本脚本，不改仓库里的配置。 */
 const ALT = {
-  email: 'pilot@example.com',
   logo: 'favicon.svg',
   entity: '示例主体名称（验收用）',
   icp: '示例备案号（验收用）',
@@ -651,7 +644,7 @@ async function checkBasics(page, group, base) {
     const state = await readPage(page)
     texts.push(await page.evaluate(() => [document.title, document.body.textContent].join('\n')))
     if (target.section === null) continue
-    const marked = target.path === SPEC.cta[1] ? [SPEC.cta[0]] : SPEC.navLinks.filter(([, href]) => href === target.path).map(([label]) => label)
+    const marked = SPEC.navLinks.filter(([, href]) => href === target.path).map(([label]) => label)
     check(
       group,
       `直接打开 ${target.path}：标题「${target.title}」，一级标题「${target.h1}」，页面上只有这一个区块，导航标出当前页，页眉有底`,
@@ -660,7 +653,7 @@ async function checkBasics(page, group, base) {
     )
   }
   const retired = findRetired([home.description, ...texts].join('\n'))
-  check(group, '六个页面（含标题和描述）都没有旧品牌名、只对律所说的话，也没有产品演示的字样', retired.length === 0, show(retired))
+  check(group, '五个页面（含标题和描述）都没有旧品牌名、只对律所说的话，也没有产品演示和洽谈试点的字样', retired.length === 0, show(retired))
 
   await openPage(page, base, '/scenarios')
   const scenarios = await page.evaluate(() => ({
@@ -723,9 +716,8 @@ async function checkNavigation(page, group, mode, base) {
       const state = await readPage(page)
       check(group, `点击「${label}」换到 ${href}：只显示这一页，从顶端看起，不重新加载整页，导航标出当前页`, arrived(state, pageOf(href)) && same(state.current, [label]) && same(state.sections, [pageOf(href).section]), show(state))
     }
-    await page.click(`${header} .site-nav__cta a`)
-    const onContact = await readPage(page)
-    check(group, '点击「洽谈试点」换到 /contact', arrived(onContact, pageOf('/contact')) && same(onContact.current, [SPEC.cta[0]]), show(onContact))
+    const side = await page.$$eval(`${header} .site-nav__cta a`, (links) => links.map((link) => [link.textContent.trim(), link.getAttribute('href'), link.target]))
+    check(group, '导航右侧的按钮是「模型社区」，在新标签页打开；页眉上没有「洽谈试点」', same(side, [[...SPEC.community, '_blank']]) && !(await page.$eval(header, (element) => element.textContent.includes('洽谈'))), show(side))
   } else {
     const toggle = `${header} .menu-toggle`
     const state = () =>
@@ -767,24 +759,23 @@ async function checkNavigation(page, group, mode, base) {
     const outside = await state()
     check(group, '点菜单以外的地方也会收起', outside.expanded === 'false' && (await readPage(page)).path === '/about', show(outside))
 
-    await page.click(`${header} .site-header__mobile a[href="${SPEC.cta[1]}"]`)
-    const onContact = await readPage(page)
-    check(group, '页眉上的「洽谈试点」换到 /contact', arrived(onContact, pageOf('/contact')), show(onContact))
+    const side = await page.$$eval(`${header} .site-header__mobile a`, (links) => links.map((link) => [link.textContent.trim(), link.getAttribute('href'), link.target]))
+    check(group, '页眉上菜单按钮旁边是「模型社区」，在新标签页打开；页眉上没有「洽谈试点」', same(side, [[...SPEC.community, '_blank']]) && !(await page.$eval(header, (element) => element.textContent.includes('洽谈'))), show(side))
   }
 
-  // 这时停在「洽谈试点」。往下滚一截再换页，新页面要从顶端看起。
+  // 这时停在「关于我们」。往下滚一截再换页，新页面要从顶端看起。
   await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }))
   await page.click('footer nav a[href="/research"]')
   const fromFooter = await readPage(page)
   check(group, '滚到页面下方再点页脚的「技术与研究」：换页后从顶端看起', arrived(fromFooter, pageOf('/research')), show(fromFooter))
 
   await page.goBack()
-  await page.waitForFunction(() => location.pathname === '/contact')
+  await page.waitForFunction(() => location.pathname === '/about')
   const back = await readPage(page)
   await page.goForward()
   await page.waitForFunction(() => location.pathname === '/research')
   const forward = await readPage(page)
-  check(group, '浏览器的后退、前进照常可用，不重新加载整页', back.path === '/contact' && same(back.h1, [pageOf('/contact').h1]) && back.stayed && forward.path === '/research' && same(forward.h1, [pageOf('/research').h1]) && forward.stayed, show({ back, forward }))
+  check(group, '浏览器的后退、前进照常可用，不重新加载整页', back.path === '/about' && same(back.h1, [pageOf('/about').h1]) && back.stayed && forward.path === '/research' && same(forward.h1, [pageOf('/research').h1]) && forward.stayed, show({ back, forward }))
 
   await page.click(`${header} .site-header__brand`)
   await storyReady(page)
@@ -799,7 +790,7 @@ async function checkNavigation(page, group, mode, base) {
   // 模型社区的入口：页眉、页脚、首屏次按钮、技术与研究页各一个，都在新标签页打开，不带走来源页的控制权。
   const entries = async () =>
     page.$$eval('[data-community-link]', (links) =>
-      links.map((link) => ({
+      links.filter((link) => link.offsetParent !== null).map((link) => ({
         where: link.closest('header') ? '页眉' : link.closest('footer') ? '页脚' : '正文',
         text: link.textContent.trim(),
         href: link.getAttribute('href'),
@@ -813,20 +804,20 @@ async function checkNavigation(page, group, mode, base) {
   const onHome = await entries()
   const wellFormed = (list) => list.every((entry) => entry.href === SPEC.community[1] && entry.target === '_blank' && entry.rel.includes('noopener') && entry.icon === 1 && entry.text.endsWith('（在新标签页打开）'))
   const places = (list) => list.map((entry) => entry.where)
-  check(group, '模型社区入口：页眉、页脚各一个，首屏次按钮和技术与研究页各一个，都指向 damox.dev，在新标签页打开并有文字说明', wellFormed(onResearch) && wellFormed(onHome) && same(places(onResearch), ['页眉', '正文', '页脚']) && same(places(onHome), ['页眉', '正文', '页脚']) && onResearch[0].text === SPEC.community[0], show({ onResearch, onHome }))
+  check(group, '模型社区入口：页眉右侧的按钮、页脚各一个，首屏次按钮和技术与研究页各一个，都指向 damox.dev，在新标签页打开并有文字说明', wellFormed(onResearch) && wellFormed(onHome) && same(places(onResearch), ['页眉', '正文', '页脚']) && same(places(onHome), ['页眉', '正文', '页脚']) && onResearch[0].text === SPEC.community[0], show({ onResearch, onHome }))
 
   const footerLinks = await page.$$eval('footer nav a:not([target])', (links) => links.map((link) => link.getAttribute('href')))
-  check(group, '页脚导航包含五个分页', same(footerLinks, [...SPEC.navLinks.map(([, href]) => href), SPEC.cta[1]]), show(footerLinks))
+  check(group, '页脚导航是四个分页，没有洽谈试点', same(footerLinks, SPEC.navLinks.map(([, href]) => href)), show(footerLinks))
 
-  // 分页之前发出去的旧链接（带 #contact 这类锚点）：转到对应的页面。
+  // 分页之前发出去的旧链接（带 #team 这类锚点）：转到对应的页面。洽谈试点已经取消，旧链接回到首页。
   const legacy = []
-  for (const [hash, pagePath] of [['#contact', '/contact'], ['#team', '/about'], ['#services', '/services']]) {
+  for (const [hash, pagePath] of [['#contact', '/'], ['#team', '/about'], ['#services', '/services']]) {
     await page.goto('about:blank')
     await page.goto(at(base, '/') + hash, { waitUntil: 'networkidle' })
     const state = await readPage(page)
     legacy.push({ hash, path: state.path, h1: state.h1, ok: state.path === pagePath && same(state.h1, [pageOf(pagePath).h1]) })
   }
-  check(group, '旧链接里的 #contact、#team、#services 分别转到洽谈试点、关于我们、共建服务', legacy.every((item) => item.ok), show(legacy))
+  check(group, '旧链接里的 #team、#services 分别转到关于我们、共建服务；#contact 留在首页', legacy.every((item) => item.ok), show(legacy))
 
   await openPage(page, base, '/')
 }
@@ -902,32 +893,7 @@ async function checkKeyboard(page, group, mode, base) {
   } else {
     await tabUntil(page, '.site-header__mobile a', { shift: true })
   }
-  await note('洽谈试点')
-  await page.keyboard.press('Enter')
-  const contact = await readPage(page)
-  check(group, '键盘：在「洽谈试点」上回车，换到洽谈试点页', contact.path === '/contact' && contact.focus === 'main' && contact.stayed, show(contact))
-
-  await tabUntil(page, '#contact input[type="radio"]')
-  await note('所在行业')
-  // 行业默认不选：焦点先落在第一项上，按一次向下键选中第二项。
-  await page.keyboard.press('ArrowDown')
-  await tabUntil(page, '#contact input[type="checkbox"]')
-  await note('部署环境')
-  await page.keyboard.press('Space')
-  await tabUntil(page, '#contact textarea')
-  await note('一句目标')
-  await page.keyboard.type('缩短核对材料的时间')
-  await tabUntil(page, '.pilot__copy')
-  await note('复制需求摘要')
-  await page.keyboard.press('Enter')
-  await page.waitForFunction(() => document.querySelector('.pilot__status').textContent.includes('已复制'), null, { timeout: 3000 }).catch(() => {})
-  const copied = await page.evaluate(() => ({
-    status: document.querySelector('.pilot__status').textContent,
-    summary: document.querySelector('[data-summary]').textContent,
-  }))
-  const clipboard = await page.evaluate(() => navigator.clipboard.readText())
-  const expected = ['【试点需求摘要】', `所在行业：${SPEC.industries[1]}`, `部署环境：${SPEC.environments[0]}`, '一句目标：缩短核对材料的时间'].join('\n')
-  check(group, '键盘：选所在行业、勾部署环境、写目标、复制摘要，全程不用鼠标', copied.status.startsWith('已复制') && clipboard === copied.summary && clipboard.startsWith(expected), show({ status: copied.status, clipboard }))
+  await note('模型社区')
 
   const weak = rings.filter((ring) => !ring.visible)
   check(group, `经过的 ${rings.length} 个控件都有清晰的焦点线`, weak.length === 0, show(weak))
@@ -944,91 +910,15 @@ async function checkKeyboard(page, group, mode, base) {
   }
 }
 
-/** 洽谈试点页（没有配置邮箱时）。进来时页面停在 /contact。 */
-async function checkContactSummaryMode(page, group) {
-  const mode = await page.evaluate(() => ({
-    form: document.querySelector('form.pilot')?.dataset.contactMode,
-    title: document.querySelector('.pilot__title')?.textContent,
-    mailto: document.querySelectorAll('a[href^="mailto:"]').length,
-    mailBlock: document.querySelectorAll('.mail').length,
-    lead: document.querySelector('#contact .section__lead').textContent,
-    industries: [...document.querySelectorAll('#contact input[type="radio"]')].map((input) => input.value),
-    checkedIndustries: document.querySelectorAll('#contact input[type="radio"]:checked').length,
-    environments: [...document.querySelectorAll('#contact input[type="checkbox"]')].map((input) => input.value),
-    summary: document.querySelector('[data-summary]').textContent,
-  }))
-  check(group, '当前未配置邮箱：洽谈试点页显示「准备试点需求」，全页没有任何邮箱或邮件链接', mode.form === 'summary' && mode.title === '准备试点需求' && mode.mailto === 0 && mode.mailBlock === 0, show(mode))
-  check(group, '洽谈试点页的说明与预期一致', mode.lead === SPEC.contactLead, mode.lead)
-  check(group, '可选的行业与部署环境同预期一致，行业不限于某一类并留有「其他行业」', same(mode.industries, SPEC.industries) && same(mode.environments, SPEC.environments), show({ industries: mode.industries, environments: mode.environments }))
-  const blank = ['【试点需求摘要】', '所在行业：尚未选择', '部署环境：尚未确定', '一句目标：（未填写）', SPEC.summaryFooter].join('\n')
-  check(group, '行业默认不选，什么都没填时摘要写明「尚未选择」「尚未确定」「（未填写）」', mode.checkedIndustries === 0 && mode.summary === blank, mode.summary)
-
-  await page.check('#contact input[type="radio"][value="制造与供应链"]')
-  await page.check('#contact input[type="checkbox"][value="内部服务器"]')
-  await page.check('#contact input[type="checkbox"][value="办公电脑"]')
-  await page.fill('#contact textarea', '核对材料时\n少翻原文')
-  const preview = await page.$eval('[data-summary]', (element) => element.textContent)
-  const expected = ['【试点需求摘要】', '所在行业：制造与供应链', '部署环境：办公电脑、内部服务器', '一句目标：核对材料时 少翻原文', SPEC.summaryFooter].join('\n')
-  check(group, '选择所在行业、部署环境并填写目标后，摘要在本地即时生成', preview === expected, preview)
-
-  await page.click('.pilot__copy')
-  await page.waitForFunction(() => document.querySelector('.pilot__status').textContent !== '', null, { timeout: 3000 }).catch(() => {})
-  const after = await page.evaluate(() => ({ status: document.querySelector('.pilot__status').textContent, button: document.querySelector('.pilot__copy').textContent.trim() }))
-  const clipboard = await page.evaluate(() => navigator.clipboard.readText())
-  check(group, '点击「复制需求摘要」：剪贴板内容与摘要一致，成功提示写「已复制」', clipboard === preview && after.status.startsWith('已复制') && after.button === '已复制', show({ after, clipboard }))
-
-  await page.fill('#contact textarea', '改一下目标')
-  const edited = await page.evaluate(() => ({ status: document.querySelector('.pilot__status').textContent, button: document.querySelector('.pilot__copy').textContent.trim() }))
-  check(group, '修改内容后「已复制」提示撤下，按钮恢复为「复制需求摘要」', edited.status === '' && edited.button === '复制需求摘要', show(edited))
-}
-
-async function checkClipboardFallback(browser, url, group, viewport) {
-  const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce' })
-  // 模拟复制权限受限：标准接口拒绝，旧接口也失败。
-  await context.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) },
-    })
-    document.execCommand = () => false
-  })
-  const page = await context.newPage()
-  await openPage(page, url, '/contact')
-  await page.fill('#contact textarea', '权限受限时也要能拿到全文')
-  await page.click('.pilot__copy')
-  await page.waitForFunction(() => document.querySelector('.pilot__status').textContent !== '', null, { timeout: 3000 }).catch(() => {})
-  const state = await page.evaluate(() => {
-    const summary = document.querySelector('[data-summary]')
-    const rect = summary.getBoundingClientRect()
-    return {
-      status: document.querySelector('.pilot__status').textContent,
-      button: document.querySelector('.pilot__copy').textContent.trim(),
-      summary: summary.textContent,
-      selected: window.getSelection().toString(),
-      visible: rect.height > 0 && getComputedStyle(summary).userSelect !== 'none',
-      focused: document.activeElement === summary,
-    }
-  })
-  const normalize = (text) => text.replace(/\r?\n/g, '\n').trim()
-  check(group, `${viewport.label}：复制权限受限时不显示「已复制」，改为提示手动复制`, !state.status.includes('已复制') && state.status.includes('手动复制') && state.button === '复制需求摘要', show({ status: state.status, button: state.button }))
-  check(group, `${viewport.label}：完整摘要可见、可选，并已自动全选`, state.visible && state.focused && normalize(state.selected) === normalize(state.summary) && state.summary.includes('权限受限时也要能拿到全文'), show({ selected: state.selected, focused: state.focused }))
-  await context.close()
-}
-
 async function checkAltConfig(browser, url, group, viewport) {
-  const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] })
+  const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce' })
   const page = await context.newPage()
   const errors = watchErrors(page)
-  await openPage(page, url, '/contact')
+  await openPage(page, url, '/about')
 
   const info = await page.evaluate(() => {
     const logo = document.querySelector('[data-site-header] .logo__img')
     return {
-      mode: document.querySelector('form.pilot')?.dataset.contactMode,
-      address: document.querySelector('.mail__address')?.textContent,
-      addressHref: document.querySelector('.mail__address')?.getAttribute('href'),
-      draftHref: document.querySelector('.mail__actions a')?.getAttribute('href') ?? '',
-      summary: document.querySelector('[data-summary]').textContent,
       logoSrc: logo?.getAttribute('src') ?? '',
       logoLoaded: logo ? logo.complete && logo.naturalWidth > 0 : false,
       logoHeight: logo ? Math.round(logo.getBoundingClientRect().height) : 0,
@@ -1037,31 +927,6 @@ async function checkAltConfig(browser, url, group, viewport) {
       icpHref: document.querySelector('.site-footer__legal a')?.getAttribute('href') ?? '',
     }
   })
-  check(group, `${viewport.label}：填入邮箱后，洽谈试点页展示邮箱地址`, info.mode === 'email' && info.address === ALT.email && info.addressHref === `mailto:${ALT.email}`, show(info.address))
-
-  const draft = new URL(info.draftHref)
-  const body = (draft.searchParams.get('body') ?? '').replace(/\r\n/g, '\n')
-  check(group, `${viewport.label}：「打开邮件草稿」是写好收件人、主题和摘要的邮件链接，由访客自己发送`, draft.protocol === 'mailto:' && draft.pathname === ALT.email && draft.searchParams.get('subject') === '试点需求' && body === info.summary, info.draftHref.slice(0, 80))
-
-  await page.check('#contact input[type="radio"][value="零售与电商"]')
-  const chosen = await page.evaluate(() => ({
-    href: document.querySelector('.mail__actions a').getAttribute('href'),
-    summary: document.querySelector('[data-summary]').textContent,
-  }))
-  const chosenDraft = new URL(chosen.href)
-  check(group, `${viewport.label}：选了行业后，邮件主题和正文跟着更新`, chosenDraft.searchParams.get('subject') === '试点需求：零售与电商' && (chosenDraft.searchParams.get('body') ?? '').replace(/\r\n/g, '\n') === chosen.summary && chosen.summary.includes('所在行业：零售与电商'), chosen.href.slice(0, 80))
-
-  await page.click('.mail__actions button')
-  await page.waitForFunction(() => document.querySelector('.mail__status').textContent !== '', null, { timeout: 3000 }).catch(() => {})
-  const copied = await page.evaluate(() => ({ status: document.querySelector('.mail__status').textContent, button: document.querySelector('.mail__actions button').textContent.trim() }))
-  const clipboard = await page.evaluate(() => navigator.clipboard.readText())
-  check(group, `${viewport.label}：「复制邮箱」把地址写入剪贴板并提示「已复制」`, clipboard === ALT.email && copied.status === '已复制' && copied.button === '已复制', show({ copied, clipboard }))
-
-  await page.click('.pilot__copy')
-  await page.waitForFunction(() => document.querySelector('.pilot__status').textContent !== '', null, { timeout: 3000 }).catch(() => {})
-  const summaryClipboard = await page.evaluate(() => navigator.clipboard.readText())
-  check(group, `${viewport.label}：邮箱模式下「复制需求摘要」照常可用`, summaryClipboard === chosen.summary)
-
   check(group, `${viewport.label}：填入 Logo 路径后，页眉改用图片，并保留文字标`, info.logoSrc.endsWith(ALT.logo) && info.logoLoaded && info.logoHeight > 0 && info.wordmark === SPEC.brand, show({ src: info.logoSrc, loaded: info.logoLoaded, height: info.logoHeight }))
   check(group, `${viewport.label}：填入主体与备案号后，页脚显示并链接到备案查询`, info.legal.includes(ALT.entity) && info.legal.includes(ALT.icp) && info.icpHref.startsWith('https://beian.miit.gov.cn'), info.legal)
 
@@ -1291,7 +1156,6 @@ async function checkStoryAnimated(browser, url, group, mode, viewport) {
           ring: middle(ring),
           ringSize: Math.round(ring.getBoundingClientRect().width),
           opacity: getComputedStyle(document.querySelector('[data-cursor-layer]')).opacity,
-          fieldCursor: document.querySelector('#contact textarea') ? getComputedStyle(document.querySelector('#contact textarea')).cursor : '',
         }
       })
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
@@ -1310,13 +1174,6 @@ async function checkStoryAnimated(browser, url, group, mode, viewport) {
     await page.waitForTimeout(800)
     const onButton = await readCursor()
     check(group, `${label}：移到按钮上，圆环放大`, onButton.kind === 'action' && onButton.ringSize >= 48, show(onButton))
-    // 换到洽谈试点页，自定义光标跟着过去。
-    await page.click('[data-site-header] .site-nav__cta a')
-    await page.evaluate(() => document.querySelector('#contact textarea').scrollIntoView({ behavior: 'instant', block: 'center' }))
-    await page.hover('#contact textarea')
-    await page.waitForTimeout(700)
-    const inField = await readCursor()
-    check(group, `${label}：换到洽谈试点页，移进输入框，自定义光标收起，交还系统的文字光标`, inField.kind === 'text' && inField.opacity === '0' && inField.fieldCursor !== 'none', show(inField))
     await page.click('[data-site-header] .site-header__brand')
     await storyReady(page)
     await page.waitForTimeout(2800)
@@ -1594,7 +1451,7 @@ async function takeScreenshots(browser, url, gpu) {
       await page.click('.menu-toggle')
     }
 
-    // 五个分页各拍一张整页。
+    // 四个分页各拍一张整页。
     for (const target of SPEC.pages) {
       if (target.section === null) continue
       await openPage(page, url, target.path)
@@ -1704,7 +1561,7 @@ async function checkDeployment(url, group) {
   check(group, '线上的页面、脚本和样式里没有旧品牌名、律所措辞或产品演示的字样', leftovers.length === 0, leftovers.join('；'))
   check(group, `线上页面标题为「${SPEC.title}」`, html.includes(`<title>${SPEC.title}</title>`), html.match(/<title>[^<]*<\/title>/)?.[0] ?? '')
 
-  // 五个分页的地址都要能直接打开（服务器把它们指到同一个页面，由页面自己显示对应的内容）。
+  // 四个分页的地址都要能直接打开（服务器把它们指到同一个页面，由页面自己显示对应的内容）。
   const routes = []
   for (const target of SPEC.pages) {
     if (target.section === null) continue
@@ -1713,7 +1570,10 @@ async function checkDeployment(url, group) {
     const slash = await fetch(`${at(url, target.path)}/`, { redirect: 'manual' })
     routes.push({ path: target.path, status: direct.status, same: body === html, slash: slash.status, to: slash.headers.get('location') ?? '' })
   }
-  check(group, '五个分页的地址都直接返回 200；末尾多一个斜杠时转到不带斜杠的地址', routes.every((route) => route.status === 200 && route.same && [301, 308].includes(route.slash) && route.to.endsWith(route.path)), show(routes))
+  check(group, '四个分页的地址都直接返回 200；末尾多一个斜杠时转到不带斜杠的地址', routes.every((route) => route.status === 200 && route.same && [301, 308].includes(route.slash) && route.to.endsWith(route.path)), show(routes))
+  const retiredPage = await fetch(at(url, '/contact'), { redirect: 'manual' })
+  const retiredTo = retiredPage.headers.get('location') ?? ''
+  check(group, '已经取消的洽谈试点页（/contact）转到首页', [301, 302, 307, 308].includes(retiredPage.status) && new URL(retiredTo, url).pathname === '/', `状态码 ${retiredPage.status} → ${retiredTo}`)
   const missing = await fetch(at(url, '/no-such-page'), { redirect: 'manual' })
   check(group, '不存在的地址返回 404', missing.status === 404, `状态码 ${missing.status}`)
 
@@ -1759,7 +1619,6 @@ async function main() {
         transform(code, id) {
           if (!id.split('?')[0].endsWith('/src/config/site.ts')) return null
           const swaps = [
-            ["contactEmail: '',", `contactEmail: '${ALT.email}',`],
             ["src: '',", `src: '${ALT.logo}',`],
             ["entityName: '',", `entityName: '${ALT.entity}',`],
             ["icpNumber: '',", `icpNumber: '${ALT.icp}',`],
@@ -1807,7 +1666,7 @@ async function run({ mainUrl, altUrl, live }) {
     }
 
     for (const [mode, viewport] of Object.entries(VIEWPORTS)) {
-      const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] })
+      const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce' })
       const page = await context.newPage()
       const errors = watchErrors(page)
       // 记下页面发往别的网站的请求。字体、脚本都是自带的，应该一个都没有。
@@ -1826,10 +1685,6 @@ async function run({ mainUrl, altUrl, live }) {
 
       section(`【${viewport.label}】导航与换页`)
       await checkNavigation(page, `${viewport.label}·导航`, mode, mainUrl)
-
-      section(`【${viewport.label}】洽谈试点`)
-      await openPage(page, mainUrl, '/contact')
-      await checkContactSummaryMode(page, `${viewport.label}·合作`)
 
       section(`【${viewport.label}】版式、裁切与横向溢出`)
       await checkLayout(page, `${viewport.label}·版式`, mode, mainUrl)
@@ -1862,13 +1717,8 @@ async function run({ mainUrl, altUrl, live }) {
     section('【很矮的视口】首屏不叠字')
     await checkStoryShort(browser, mainUrl, '首屏·矮视口')
 
-    section('【两种宽度】洽谈试点：复制权限受限')
-    for (const viewport of Object.values(VIEWPORTS)) {
-      await checkClipboardFallback(browser, mainUrl, '合作·权限受限', viewport)
-    }
-
     if (altUrl) {
-      section('【第二套配置】填入邮箱、Logo 和主体信息之后')
+      section('【第二套配置】填入 Logo 和主体信息之后')
       for (const viewport of Object.values(VIEWPORTS)) {
         await checkAltConfig(browser, altUrl, '第二套配置', viewport)
       }

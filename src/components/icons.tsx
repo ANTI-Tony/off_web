@@ -54,32 +54,6 @@ export function IconExternal() {
   )
 }
 
-export function IconCheck() {
-  return (
-    <Icon>
-      <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </Icon>
-  )
-}
-
-export function IconCopy() {
-  return (
-    <Icon>
-      <rect x="9" y="9" width="11" height="11" rx="2" />
-      <path d="M5 15V6a2 2 0 0 1 2-2h9" />
-    </Icon>
-  )
-}
-
-export function IconMail() {
-  return (
-    <Icon>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M4 7l8 6 8-6" />
-    </Icon>
-  )
-}
-
 export function IconFile() {
   return (
     <Icon>

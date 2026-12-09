@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { About } from './components/About.tsx'
-import { Contact } from './components/Contact.tsx'
 import { Cursor } from './components/Cursor.tsx'
 import { Footer } from './components/Footer.tsx'
 import { Header } from './components/Header.tsx'
@@ -22,7 +21,6 @@ const pages: Record<PageId, () => React.JSX.Element> = {
   services: Services,
   research: Research,
   about: About,
-  contact: Contact,
 }
 
 export default function App() {

@@ -1,6 +1,6 @@
 # Damox 官网
 
-Damox（口号 *Intelligent in your hand*）的中文官网：行业专用小模型与本地工作台，面向各行各业。站点是首页加五个分页，纯静态，没有后端，不需要账号，也不向本站以外发任何请求。
+Damox（口号 *Intelligent in your hand*）的中文官网：行业专用小模型与本地工作台，面向各行各业。站点是首页加四个分页，纯静态，没有后端，不需要账号，也不向本站以外发任何请求。
 
 线上地址：<https://www.damoxai.com>（部署在 Vercel）。
 
@@ -23,11 +23,10 @@ Damox（口号 *Intelligent in your hand*）的中文官网：行业专用小模
 | 共建服务 | `/services` | 三项服务及各自的交付物，标注为拟议方案 |
 | 技术与研究 | `/research` | 三个长期研究方向 |
 | 关于我们 | `/about` | 公司的一段自述 |
-| 洽谈试点 | `/contact` | 访客在本地生成一份试点需求摘要 |
 
-模型社区（<https://damox.dev/explore>）是另一个站点。页眉、页脚、首屏次按钮和技术与研究页底部各有一个入口，都在新标签页打开；地址在 `src/config/site.ts` 的 `communityUrl`，文字在 `src/content/copy.ts` 的 `community`。
+模型社区（<https://damox.dev/explore>）是另一个站点。页眉右侧的按钮、页脚、首屏次按钮和技术与研究页底部各有一个入口，都在新标签页打开；地址在 `src/config/site.ts` 的 `communityUrl`，文字在 `src/content/copy.ts` 的 `community`。
 
-每个页面只显示自己的内容，不会从首页一路滚到底。换页不重新加载整页，浏览器的前进、后退照常可用，每个地址都可以直接打开或收藏。分页之前发出去的旧链接（带 `#contact` 这类锚点）会转到对应的页面。
+每个页面只显示自己的内容，不会从首页一路滚到底。换页不重新加载整页，浏览器的前进、后退照常可用，每个地址都可以直接打开或收藏。分页之前发出去的旧链接（带 `#team` 这类锚点）会转到对应的页面。原来的「洽谈试点」页已经取消，`/contact` 会转回首页。
 
 ## 本地启动
 
@@ -55,7 +54,7 @@ npm run check      # 一条命令跑完：代码检查 + 单元测试 + 生产�
 
 ## 部署
 
-站点部署在 Vercel，项目名 `damox`，线上地址 <https://www.damoxai.com>。不带 `www` 的 `damoxai.com`，以及之前用过的 `damox.vercel.app`、`zhixu-ten.vercel.app` 都会跳转到这个地址。构建方式、五个分页的地址、静态文件缓存和几个安全响应头写在 `vercel.json` 里。
+站点部署在 Vercel，项目名 `damox`，线上地址 <https://www.damoxai.com>。不带 `www` 的 `damoxai.com`，以及之前用过的 `damox.vercel.app`、`zhixu-ten.vercel.app` 都会跳转到这个地址。构建方式、四个分页的地址、静态文件缓存和几个安全响应头写在 `vercel.json` 里。
 
 Vercel 项目与这个仓库关联，**推送到 `main` 就会自动发布到线上**，一般一两分钟内生效。发布进度可以在 Vercel 控制台的 Deployments 里看，或者在仓库目录运行 `npx vercel ls`。
 
@@ -88,8 +87,8 @@ node scripts/verify.mjs --url https://www.damoxai.com/
 
 | 要改什么 | 文件 |
 |---|---|
-| 品牌名、口号、Logo 路径、联系邮箱、项目状态、注册主体与备案号、首页的浏览器标题和页面描述 | `src/config/site.ts` |
-| 导航、首屏和它下面三段、适用场景、服务、研究、关于我们、洽谈试点、页脚的文案，以及各页在浏览器标签上的名字 | `src/content/copy.ts` |
+| 品牌名、口号、Logo 路径、模型社区的地址、注册主体与备案号、首页的浏览器标题和页面描述 | `src/config/site.ts` |
+| 导航、首屏和它下面三段、适用场景、服务、研究、关于我们、模型社区入口、页脚的文案，以及各页在浏览器标签上的名字 | `src/content/copy.ts` |
 | 有哪些页面、各自的地址 | `src/lib/routes.ts`（加页面时还要改 `src/App.tsx` 和 `vercel.json` 里的地址列表） |
 | 颜色、字体、圆角、页眉高度 | `src/styles/tokens.css` |
 | 首页的三维画面 | `src/three/`，见下文「首页的三维画面」 |
@@ -160,12 +159,6 @@ node scripts/verify.mjs --url https://www.damoxai.com/
 3. 如果图片里已经带有品牌名，把 `logo.includesWordmark` 改成 `true`，页眉就只显示图片；否则图片右侧会保留文字标。
 4. 用正式图标替换 `public/favicon.svg`。
 
-### 填入联系邮箱
-
-`src/config/site.ts` 里的 `contactEmail` 现在是空的，洽谈试点页显示的是「准备试点需求」：访客选所在行业、部署环境，写一句目标，点「复制需求摘要」在本地生成文本。行业默认不选，没选时摘要里写「尚未选择」。
-
-填入真实邮箱后，这一页会多出邮箱地址、「复制邮箱」和「打开邮件草稿」。邮件草稿带着收件人、主题和摘要在访客自己的邮件软件里打开，由访客确认发送，官网本身不发送任何内容。
-
 ### 注册主体和备案号
 
 取得真实信息后填进 `src/config/site.ts` 的 `legal.entityName` 和 `legal.icpNumber`，页脚会自动显示，备案号链接到工信部备案查询。留空则不显示。
@@ -174,7 +167,7 @@ node scripts/verify.mjs --url https://www.damoxai.com/
 
 2026-12-06 改为分页后对生产构建的自检结果。环境：macOS，Node 20.19.5，Chrome 158.0.8127.108（无头模式，启用显卡）。
 
-验收脚本共做 245 项核对，全部通过；另有 85 项单元测试，全部通过。重新核对请运行 `npm run check`。
+验收脚本共做 202 项核对，全部通过；另有 81 项单元测试，全部通过。重新核对请运行 `npm run check`。
 
 构建产物：页面 2.48 kB，样式 21.90 kB（gzip 5.39 kB），页面一打开就下载的脚本 252.92 kB（gzip 80.76 kB），英文字体 33.65 kB；三维场景单独一个文件 543.16 kB（gzip 136.44 kB），打开首页后才取。
 
@@ -183,10 +176,9 @@ node scripts/verify.mjs --url https://www.damoxai.com/
 | 项目 | 结果 | 怎么核对的 |
 |---|---|---|
 | 分页 | 通过 | 逐个直接打开六个地址：浏览器标题、一级标题与预期一致，页面上只有这一页的内容，导航标出当前页。首页只有首屏和三段叙事。 |
-| 导航与换页 | 通过 | 逐个点击页眉导航、「洽谈试点」、首屏两个按钮、页脚导航和品牌标志：换到对应页面，从顶端看起，不重新加载整页。浏览器的后退、前进可用。旧链接里的 `#contact`、`#team`、`#services` 转到对应页面。手机上菜单默认收起，点导航项后自动收起，按 Esc 或点菜单以外的地方也会收起。 |
-| 文案 | 通过 | 首屏和三段叙事、六类适用场景、三项服务及交付物、三项研究内容、关于我们的三段话和落款、页脚，都与验收脚本里单独写的一份预期文案逐字核对。六个页面和构建产物里都没有旧品牌名，也没有已经撤掉的产品演示的字样。 |
-| 洽谈试点 | 通过 | 选行业、勾部署环境、填目标后摘要即时生成；复制后剪贴板内容与摘要一致；复制权限受限时改为提示手动复制并自动全选。另用第二套配置核对了填入邮箱、Logo、主体信息之后的样子。 |
-| 版式 | 通过 | 六个页面逐页检查：没有横向溢出，带文字的元素没有超出视口或被容器裁掉；手机上可点的元素不小于 24×24px；桌面内容宽度 1160px。 |
+| 导航与换页 | 通过 | 逐个点击页眉导航、首屏主按钮、页脚导航和品牌标志：换到对应页面，从顶端看起，不重新加载整页。浏览器的后退、前进可用。旧链接里的 `#team`、`#services` 转到对应页面。模型社区的四个入口都指向 damox.dev，在新标签页打开。手机上菜单默认收起，点导航项后自动收起，按 Esc 或点菜单以外的地方也会收起。 |
+| 文案 | 通过 | 首屏和三段叙事、六类适用场景、三项服务及交付物、三项研究内容、关于我们的三段话和落款、页脚，都与验收脚本里单独写的一份预期文案逐字核对。五个页面和构建产物里都没有旧品牌名，也没有已经撤掉的产品演示和洽谈试点的字样。 |
+| 版式 | 通过 | 五个页面逐页检查：没有横向溢出，带文字的元素没有超出视口或被容器裁掉；手机上可点的元素不小于 24×24px；桌面内容宽度 1160px。 |
 | 键盘 | 通过 | 只用 Tab、回车、空格和方向键完成：跳到主要内容、从首屏按钮和导航换页（换页后焦点交给新页面的正文）、填写并复制需求摘要；手机宽度下再加上展开菜单并换页。经过的控件都有清晰的焦点线。 |
 | 无障碍 | 通过 | 用 axe 按 WCAG 2.2 A/AA 规则逐页扫描，手机上另扫了导航展开的状态，没有违规项。有两处的对比度 axe 判断不了，留作人工判断：压在三维画面上的文字（首屏文字和透明页眉里的导航），以及页脚渐变底上的文字。 |
 | 首页的画面 | 通过 | 把文字藏起来只看画面，量亮的像素：首屏是一把居中的剑，停在文字上方，悬线不碰导航文字；逐段滚动，剑垂长、散成六团分开的小模型、之间画出连线；往回滚重新聚成剑。 |
@@ -218,7 +210,6 @@ node scripts/verify.mjs --url https://www.damoxai.com/
 | 共建服务 | [desktop-1440-services.png](docs/screenshots/desktop-1440-services.png) | [mobile-390-services.png](docs/screenshots/mobile-390-services.png) |
 | 技术与研究 | [desktop-1440-research.png](docs/screenshots/desktop-1440-research.png) | [mobile-390-research.png](docs/screenshots/mobile-390-research.png) |
 | 关于我们 | [desktop-1440-about.png](docs/screenshots/desktop-1440-about.png) | [mobile-390-about.png](docs/screenshots/mobile-390-about.png) |
-| 洽谈试点 | [desktop-1440-contact.png](docs/screenshots/desktop-1440-contact.png) | [mobile-390-contact.png](docs/screenshots/mobile-390-contact.png) |
 | 叙事四个画面 | `desktop-1440-story-1-sword.png` 等四张 | `mobile-390-story-1-sword.png` 等四张 |
 
 「首屏」和各页整页是系统开启「减少动态效果」时的样子（首屏是静止的一帧，后三段收成普通段落），这样每次重拍结果一致。四张叙事画面是有动画时的样子，用停住的模拟时钟拍。
@@ -229,10 +220,9 @@ node scripts/verify.mjs --url https://www.damoxai.com/
 
 | 内容 | 现在的处理 | 拿到后改哪里 |
 |---|---|---|
-| 适用场景里的行业和例子 | 六类行业是按工作特点举的例子，页面上写明不代表已有客户 | `src/content/copy.ts` 的 `scenarios.items`；洽谈试点表单的行业选项在 `contact.form.industry.options` |
+| 适用场景里的行业和例子 | 六类行业是按工作特点举的例子，页面上写明不代表已有客户 | `src/content/copy.ts` 的 `scenarios.items` |
 | Damox 的正式 Logo（最好是 SVG 矢量稿） | 没有素材，页眉用「Damox」文字标 | `public/brand/` 加文件，`src/config/site.ts` 的 `logo` |
 | 浏览器标签图标 | 临时图标（黑底上的白色字母 D） | 替换 `public/favicon.svg` |
-| 对外联系邮箱 | 未配置，洽谈试点页显示「准备试点需求」 | `src/config/site.ts` 的 `contactEmail` |
 | 注册主体全称、ICP 备案号 | 未配置，页脚不显示 | `src/config/site.ts` 的 `legal` |
 | 分享预览图（建议 1200×630） | 没有，分享卡片暂时不带图片 | 放进 `public/`，在 `index.html` 补 `og:image`（要写完整网址） |
 | 团队成员、照片 | 没有放 | 以后要加，在 `src/components/About.tsx` 和 `src/content/copy.ts` 的 `about` 里补 |

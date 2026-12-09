@@ -1,53 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMailto, buildSummary, normalizeGoal, type SummaryLabels } from './pilotRequest.ts'
 import { latinLang, phrases } from './typography.ts'
-
-const labels: SummaryLabels = {
-  heading: '【试点需求摘要】',
-  industry: '所在行业',
-  environments: '部署环境',
-  goal: '一句目标',
-  emptyIndustry: '尚未选择',
-  emptyEnvironments: '尚未确定',
-  emptyGoal: '（未填写）',
-  footer: '—— 结尾',
-}
-
-describe('buildSummary', () => {
-  it('把三项内容拼成固定格式', () => {
-    const summary = buildSummary(
-      { industry: '制造与供应链', environments: ['办公电脑', '内部服务器'], goal: '少翻材料' },
-      labels,
-    )
-    expect(summary).toBe(
-      ['【试点需求摘要】', '所在行业：制造与供应链', '部署环境：办公电脑、内部服务器', '一句目标：少翻材料', '—— 结尾'].join(
-        '\n',
-      ),
-    )
-  })
-
-  it('没选行业、没选环境、没写目标时给出明确的占位文字', () => {
-    const summary = buildSummary({ industry: '', environments: [], goal: '   ' }, labels)
-    expect(summary).toContain('所在行业：尚未选择')
-    expect(summary).toContain('部署环境：尚未确定')
-    expect(summary).toContain('一句目标：（未填写）')
-  })
-
-  it('目标里的换行压成一句话', () => {
-    expect(normalizeGoal('  第一行\n第二行  ')).toBe('第一行 第二行')
-  })
-})
-
-describe('buildMailto', () => {
-  it('主题和正文经过编码，换行使用 CRLF', () => {
-    const href = buildMailto('pilot@example.com', '试点需求：制造与供应链', '第一行\n第二行')
-    expect(href.startsWith('mailto:pilot@example.com?subject=')).toBe(true)
-    const params = new URLSearchParams(href.slice(href.indexOf('?') + 1))
-    expect(params.get('subject')).toBe('试点需求：制造与供应链')
-    expect(params.get('body')).toBe('第一行\r\n第二行')
-    expect(href).not.toContain(' ')
-  })
-})
 
 describe('latinLang', () => {
   it('英文品牌名和口号标为英文', () => {

@@ -75,11 +75,11 @@ export function Header() {
           <Logo />
         </PageLink>
 
-        {/* 手机上的「洽谈试点」和菜单按钮。排在导航前面，展开后按 Tab 能直接进入菜单。 */}
+        {/* 手机上的「模型社区」和菜单按钮。排在导航前面，展开后按 Tab 能直接进入菜单。 */}
         <div className="site-header__mobile">
-          <PageLink className="btn btn--secondary btn--sm" to={nav.cta.page} onClick={close}>
-            {nav.cta.label}
-          </PageLink>
+          <CommunityLink className="btn btn--secondary btn--sm" onClick={close}>
+            {community.label}
+          </CommunityLink>
           <button
             ref={toggleRef}
             type="button"
@@ -107,20 +107,10 @@ export function Header() {
                 </PageLink>
               </li>
             ))}
-            <li>
-              <CommunityLink className="site-nav__link site-nav__link--external" onClick={close}>
+            <li className="site-nav__cta">
+              <CommunityLink className="btn btn--secondary btn--sm" onClick={close}>
                 {community.label}
               </CommunityLink>
-            </li>
-            <li className="site-nav__cta">
-              <PageLink
-                className="btn btn--secondary btn--sm"
-                to={nav.cta.page}
-                aria-current={page === nav.cta.page ? 'page' : undefined}
-                onClick={close}
-              >
-                {nav.cta.label}
-              </PageLink>
             </li>
           </ul>
         </nav>

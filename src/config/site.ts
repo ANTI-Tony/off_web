@@ -2,7 +2,7 @@
  * 站点集中配置。
  *
  * 对外品牌名、品牌口号、Logo 路径、联系邮箱、项目状态、注册主体与备案号都只在这里改。
- * 页眉、首屏、页脚、洽谈试点页、浏览器标题和页面描述会跟着变化，不需要动组件。
+ * 页眉、首屏、页脚、浏览器标题和页面描述会跟着变化，不需要动组件。
  *
  * 这个文件同时被 vite.config.ts 读取（用来写入 <title> 和页面描述），
  * 所以这里只放纯数据，不要引用浏览器或 Vite 的运行时对象。
@@ -32,12 +32,6 @@ export interface SiteConfig {
      */
     includesWordmark: boolean
   }
-  /**
-   * 对外联系邮箱。
-   * 留空：合作区显示「准备试点需求」，访客在本地生成并复制需求摘要。
-   * 填入真实邮箱：合作区同时展示邮箱，并支持复制地址、打开邮件草稿。
-   */
-  contactEmail: string
   /** 模型社区（另一个站点）的地址。导航、首屏、页脚和技术与研究页的入口都指向这里。 */
   communityUrl: string
   legal: {
@@ -63,7 +57,6 @@ export const siteConfig: SiteConfig = {
     src: '',
     includesWordmark: false,
   },
-  contactEmail: '',
   communityUrl: 'https://damox.dev/explore',
   legal: {
     entityName: '',

@@ -13,23 +13,24 @@ describe('页面地址', () => {
     expect(pageFromPath('/')).toBe('home')
     expect(pageFromPath('/about')).toBe('about')
     expect(pageFromPath('/about/')).toBe('about')
-    expect(pageFromPath('/contact')).toBe('contact')
   })
 
-  it('不认识的地址返回 null', () => {
+  it('不认识的地址返回 null，已经取消的洽谈试点页也是', () => {
+    expect(pageFromPath('/contact')).toBeNull()
     expect(pageFromPath('/demo')).toBeNull()
     expect(pageFromPath('/about/team')).toBeNull()
   })
 
   it('旧锚点转到对应的页面', () => {
-    expect(pageFromLegacyHash('#contact')).toBe('contact')
+    expect(pageFromLegacyHash('#services')).toBe('services')
+    expect(pageFromLegacyHash('#contact')).toBeNull()
     expect(pageFromLegacyHash('#team')).toBe('about')
     expect(pageFromLegacyHash('#demo')).toBeNull()
     expect(pageFromLegacyHash('')).toBeNull()
   })
 
   it('导航里的每一项都指向一个存在的页面', () => {
-    for (const link of [...nav.links, nav.cta]) {
+    for (const link of nav.links) {
       expect(pagePaths[link.page], link.label).toBeDefined()
     }
   })

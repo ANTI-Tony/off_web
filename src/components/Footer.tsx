@@ -33,7 +33,7 @@ function Floor() {
 
 export function Footer() {
   const { brandName, slogan, tagline, legal } = siteConfig
-  const links = [...nav.links, nav.cta]
+  const links = nav.links
 
   return (
     <footer className="site-footer">

@@ -21,7 +21,6 @@ export const nav = {
     { page: 'research', label: '技术与研究' },
     { page: 'about', label: '关于我们' },
   ] satisfies NavLink[],
-  cta: { page: 'contact', label: '洽谈试点' } satisfies NavLink,
   ariaLabel: '主导航',
   homeLabel: '回到首页',
   skipToContent: '跳到主要内容',
@@ -46,7 +45,6 @@ export const pageNames: Record<Exclude<PageId, 'home'>, string> = {
   services: '共建服务',
   research: '技术与研究',
   about: '关于我们',
-  contact: '洽谈试点',
 }
 
 export const hero = {
@@ -169,58 +167,6 @@ export const about = {
   ],
   /** 落款：品牌名后面跟的那句话。 */
   sign: '智能在你手中。',
-}
-
-export const contact = {
-  eyebrow: '合作',
-  title: '从你们的一类重复工作开始',
-  lead: '告诉我们哪类工作最费时间，以及资料需要在哪些设备上处理。',
-  privacyNote: '摘要只在你的浏览器里生成，不会上传到任何服务器。',
-  form: {
-    title: '准备试点需求',
-    industry: {
-      legend: '所在行业',
-      options: ['法律与财税', '金融与保险', '制造与供应链', '零售与电商', '医疗与健康', '其他行业'],
-    },
-    environments: {
-      legend: '部署环境',
-      hint: '资料需要在哪些设备上处理，可多选；还没确定可以不选。',
-      options: ['办公电脑', '内部服务器', '手机查看与确认'],
-    },
-    goal: {
-      label: '一句目标',
-      placeholder: '例如：核对材料时，不用再来回翻找原文',
-      maxLength: 80,
-    },
-    preview: '摘要预览',
-    previewAria: '需求摘要全文',
-    copy: '复制需求摘要',
-    copied: '已复制',
-    copiedDetail: (brandName: string) => `已复制。发给与你对接的 ${brandName} 成员即可。`,
-    copiedDetailWithEmail: '已复制。可以粘贴到邮件或其他聊天工具里发送。',
-    copyFailed: '浏览器没有允许自动复制。上面的摘要已全部选中，请手动复制。',
-    channelNote: (brandName: string) => `官网暂未开放在线提交。复制后，发给与你对接的 ${brandName} 成员。`,
-  },
-  summary: {
-    heading: '【试点需求摘要】',
-    industry: '所在行业',
-    environments: '部署环境',
-    goal: '一句目标',
-    emptyIndustry: '尚未选择',
-    emptyEnvironments: '尚未确定',
-    emptyGoal: '（未填写）',
-    footer: (brandName: string) => `—— 在 ${brandName} 官网生成，内容未经网络提交`,
-  },
-  email: {
-    title: '联系邮箱',
-    copy: '复制邮箱',
-    copied: '已复制',
-    copyFailed: '浏览器没有允许自动复制。邮箱地址已选中，请手动复制。',
-    openDraft: '打开邮件草稿',
-    draftNote: '邮件草稿会带上你填写的需求摘要，由你确认后发送。如果没有弹出邮件客户端，请复制邮箱地址手动发送。',
-    /** 还没选行业时，主题只写「试点需求」。 */
-    subject: (industry: string) => (industry ? `试点需求：${industry}` : '试点需求'),
-  },
 }
 
 export const footer = {
