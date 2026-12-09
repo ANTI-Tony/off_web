@@ -46,6 +46,14 @@ export function IconArrowRight() {
   )
 }
 
+export function IconExternal() {
+  return (
+    <Icon>
+      <path d="M8 16L16 8M9.5 8H16v6.5" />
+    </Icon>
+  )
+}
+
 export function IconCheck() {
   return (
     <Icon>

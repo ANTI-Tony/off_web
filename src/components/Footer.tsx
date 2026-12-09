@@ -1,5 +1,6 @@
 import { siteConfig } from '../config/site.ts'
-import { footer, nav } from '../content/copy.ts'
+import { community, footer, nav } from '../content/copy.ts'
+import { CommunityLink } from './CommunityLink.tsx'
 import { PageLink } from './PageLink.tsx'
 import { latinLang } from '../lib/typography.ts'
 import './Footer.css'
@@ -55,6 +56,9 @@ export function Footer() {
                 <PageLink to={link.page}>{link.label}</PageLink>
               </li>
             ))}
+            <li>
+              <CommunityLink>{community.label}</CommunityLink>
+            </li>
           </ul>
         </nav>
       </div>

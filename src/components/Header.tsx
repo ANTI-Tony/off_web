@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { siteConfig } from '../config/site.ts'
-import { nav } from '../content/copy.ts'
+import { community, nav } from '../content/copy.ts'
 import { useMediaQuery } from '../hooks/useMediaQuery.ts'
 import { usePage } from '../lib/router.ts'
+import { CommunityLink } from './CommunityLink.tsx'
 import { PageLink } from './PageLink.tsx'
 import { IconClose, IconMenu } from './icons.tsx'
 import { Logo } from './Logo.tsx'
@@ -106,6 +107,11 @@ export function Header() {
                 </PageLink>
               </li>
             ))}
+            <li>
+              <CommunityLink className="site-nav__link site-nav__link--external" onClick={close}>
+                {community.label}
+              </CommunityLink>
+            </li>
             <li className="site-nav__cta">
               <PageLink
                 className="btn btn--secondary btn--sm"

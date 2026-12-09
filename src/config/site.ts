@@ -38,6 +38,8 @@ export interface SiteConfig {
    * 填入真实邮箱：合作区同时展示邮箱，并支持复制地址、打开邮件草稿。
    */
   contactEmail: string
+  /** 模型社区（另一个站点）的地址。导航、首屏、页脚和技术与研究页的入口都指向这里。 */
+  communityUrl: string
   legal: {
     /** 注册主体全称。取得真实信息后填写，留空则页脚不显示。 */
     entityName: string
@@ -62,6 +64,7 @@ export const siteConfig: SiteConfig = {
     includesWordmark: false,
   },
   contactEmail: '',
+  communityUrl: 'https://damox.dev/explore',
   legal: {
     entityName: '',
     icpNumber: '',

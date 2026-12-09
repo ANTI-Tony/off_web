@@ -61,6 +61,11 @@
   transition: color 0.2s ease;
 }
 
+.site-footer__links a .icon {
+  margin-left: 0.25rem;
+  font-size: 0.9em;
+}
+
 .site-footer__meta {
   display: grid;
   gap: 0.25rem;

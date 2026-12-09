@@ -1,4 +1,6 @@
-import { research } from '../content/copy.ts'
+import { siteConfig } from '../config/site.ts'
+import { community, research } from '../content/copy.ts'
+import { CommunityLink } from './CommunityLink.tsx'
 import { revealOrder } from '../lib/reveal.ts'
 import './Research.css'
 
@@ -27,6 +29,19 @@ export function Research() {
             </li>
           ))}
         </ol>
+      </div>
+
+      <div className="container">
+        <aside className="community" aria-labelledby="community-title" data-reveal>
+          <div>
+            <p className="eyebrow">{community.eyebrow}</p>
+            <h2 className="community__title" id="community-title">
+              {community.title(siteConfig.brandName)}
+            </h2>
+            <p className="community__body">{community.body}</p>
+          </div>
+          <CommunityLink className="btn btn--primary">{community.enter}</CommunityLink>
+        </aside>
       </div>
     </section>
   )

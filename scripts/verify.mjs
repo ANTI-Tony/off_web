@@ -60,8 +60,10 @@ const SPEC = {
   heroLead: '为各行各业的专业团队，开发在本地运行的行业小模型。',
   heroButtons: [
     ['了解 Damox', '/about'],
-    ['查看共建方案', '/services'],
+    ['进入模型社区（在新标签页打开）', 'https://damox.dev/explore'],
   ],
+  // 模型社区是另一个站点：入口的名称、地址
+  community: ['模型社区（在新标签页打开）', 'https://damox.dev/explore'],
   // 首屏画面的文字说明（给读屏软件）
   heroVisual: '一把用细线悬着的剑，剑尖朝下。',
   // 首屏下面的三段：小标题、标题、正文
@@ -633,7 +635,7 @@ async function checkBasics(page, group, base) {
   check(group, `页眉品牌名为「${SPEC.brand}」`, home.brand === SPEC.brand, home.brand)
   check(group, `首屏显示口号「${SPEC.slogan}」，并标为英文`, home.slogan.text === SPEC.slogan && home.slogan.lang === 'en', show(home.slogan))
   check(group, '首屏标题与正文同预期一致，正文写明面向各行各业；首页只有这一个一级标题', same(home.h1, [SPEC.heroTitle]) && home.lead === SPEC.heroLead && home.lead.includes('各行各业'), `${show(home.h1)} / ${home.lead}`)
-  check(group, '首屏两个按钮：「了解 Damox」去关于我们，「查看共建方案」去共建服务', same(home.heroButtons, SPEC.heroButtons), show(home.heroButtons))
+  check(group, '首屏两个按钮：「了解 Damox」去关于我们，「进入模型社区」去模型社区', same(home.heroButtons, SPEC.heroButtons), show(home.heroButtons))
   check(group, '首屏的画面带有给读屏软件的文字说明', home.visual.role === 'img' && home.visual.label === SPEC.heroVisual, show(home.visual))
   check(group, '首屏下面的三段（名字的由来、行业小模型、本地协作）：小标题、标题、正文与预期逐字一致', same(home.story, SPEC.story), show(home.story))
   check(group, '第一段写明名字出自达摩克利斯之剑；讲到还没做出来的本地协作时保留「规划」二字', home.story.length === 3 && home.story[0][1].includes('达摩克利斯') && home.story[0][2].startsWith(SPEC.brand) && home.story[2][2].startsWith('规划'), show(home.story.map((beat) => beat[2].slice(0, 12))))
@@ -712,7 +714,7 @@ async function checkNavigation(page, group, mode, base) {
   await markStay(page)
 
   if (mode === 'desktop') {
-    const visibleLinks = await page.$$eval(`${header} .site-nav__link`, (links) =>
+    const visibleLinks = await page.$$eval(`${header} .site-nav__link:not([target])`, (links) =>
       links.filter((link) => link.offsetParent !== null).map((link) => [link.textContent.trim(), link.getAttribute('href')]),
     )
     check(group, '页眉导航依次为：适用场景、共建服务、技术与研究、关于我们，没有产品演示', same(visibleLinks, SPEC.navLinks), show(visibleLinks))
@@ -734,7 +736,7 @@ async function checkNavigation(page, group, mode, base) {
           expanded: button.getAttribute('aria-expanded'),
           label: button.textContent.trim(),
           navVisible: nav.offsetParent !== null && nav.getBoundingClientRect().height > 0,
-          links: [...nav.querySelectorAll('.site-nav__link')].filter((link) => link.offsetParent !== null).map((link) => link.textContent.trim()),
+          links: [...nav.querySelectorAll('.site-nav__link:not([target])')].filter((link) => link.offsetParent !== null).map((link) => link.textContent.trim()),
         }
       })
     const closed = await state()
@@ -793,11 +795,27 @@ async function checkNavigation(page, group, mode, base) {
   const viaPrimary = await readPage(page)
   check(group, '首屏主按钮「了解 Damox」换到关于我们', arrived(viaPrimary, pageOf('/about')), show(viaPrimary))
   await page.click(`${header} .site-header__brand`)
-  await page.click('.story__actions a[href="/services"]')
-  const viaSecondary = await readPage(page)
-  check(group, '首屏次按钮「查看共建方案」换到共建服务', arrived(viaSecondary, pageOf('/services')), show(viaSecondary))
+  await page.click('footer nav a[href="/research"]')
+  // 模型社区的入口：页眉、页脚、首屏次按钮、技术与研究页各一个，都在新标签页打开，不带走来源页的控制权。
+  const entries = async () =>
+    page.$$eval('[data-community-link]', (links) =>
+      links.map((link) => ({
+        where: link.closest('header') ? '页眉' : link.closest('footer') ? '页脚' : '正文',
+        text: link.textContent.trim(),
+        href: link.getAttribute('href'),
+        target: link.target,
+        rel: link.rel,
+        icon: link.querySelectorAll('svg[aria-hidden="true"]').length,
+      })),
+    )
+  const onResearch = await entries()
+  await page.click(`${header} .site-header__brand`)
+  const onHome = await entries()
+  const wellFormed = (list) => list.every((entry) => entry.href === SPEC.community[1] && entry.target === '_blank' && entry.rel.includes('noopener') && entry.icon === 1 && entry.text.endsWith('（在新标签页打开）'))
+  const places = (list) => list.map((entry) => entry.where)
+  check(group, '模型社区入口：页眉、页脚各一个，首屏次按钮和技术与研究页各一个，都指向 damox.dev，在新标签页打开并有文字说明', wellFormed(onResearch) && wellFormed(onHome) && same(places(onResearch), ['页眉', '正文', '页脚']) && same(places(onHome), ['页眉', '正文', '页脚']) && onResearch[0].text === SPEC.community[0], show({ onResearch, onHome }))
 
-  const footerLinks = await page.$$eval('footer nav a', (links) => links.map((link) => link.getAttribute('href')))
+  const footerLinks = await page.$$eval('footer nav a:not([target])', (links) => links.map((link) => link.getAttribute('href')))
   check(group, '页脚导航包含五个分页', same(footerLinks, [...SPEC.navLinks.map(([, href]) => href), SPEC.cta[1]]), show(footerLinks))
 
   // 分页之前发出去的旧链接（带 #contact 这类锚点）：转到对应的页面。

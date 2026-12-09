@@ -36,11 +36,12 @@ describe('品牌', () => {
 describe('首屏与名字的由来', () => {
   const beats = copy.story.beats(siteConfig.brandName)
 
-  it('首屏标题分成两个词组，两个按钮各自指向一个存在的页面', () => {
+  it('首屏标题分成两个词组，主按钮指向关于我们；次按钮去模型社区，地址是 https 开头的外部站点', () => {
     expect(copy.hero.titleParts).toHaveLength(2)
     expect(copy.hero.titleParts.every((part) => part.length > 0)).toBe(true)
     expect(pagePaths[copy.hero.primary.page]).toBe('/about')
-    expect(pagePaths[copy.hero.secondary.page]).toBe('/services')
+    expect(siteConfig.communityUrl).toMatch(/^https:\/\/damox\.dev\//)
+    expect(copy.community.enter).toContain(copy.community.label)
   })
 
   it('首屏的画面有文字说明（给读屏软件和没有动画的情况）', () => {

@@ -29,6 +29,17 @@ export const nav = {
   menuClose: '收起',
 }
 
+/** 模型社区是另一个站点，入口都在新标签页打开；地址在 src/config/site.ts 的 communityUrl。 */
+export const community = {
+  label: '模型社区',
+  enter: '进入模型社区',
+  /** 读屏软件在链接名后面读出来，提示会打开新标签页。 */
+  newTab: '（在新标签页打开）',
+  eyebrow: '模型社区',
+  title: (brandName: string) => `${brandName} 小模型社区`,
+  body: '公开的小模型仓库，可以按任务、格式和许可证查找。每个仓库都有许可证、模型卡和经过校验的权重文件。',
+}
+
 /** 各页在浏览器标签上的名字；首页用 src/config/site.ts 里的 pageTitle。 */
 export const pageNames: Record<Exclude<PageId, 'home'>, string> = {
   scenarios: '适用场景',
@@ -43,7 +54,6 @@ export const hero = {
   titleParts: ['把智能，', '握在自己手里。'],
   lead: '为各行各业的专业团队，开发在本地运行的行业小模型。',
   primary: { label: '了解 Damox', page: 'about' } satisfies NavLink,
-  secondary: { label: '查看共建方案', page: 'services' } satisfies NavLink,
   /** 首屏画面（一把悬着的剑）的文字说明，给读屏软件和无法显示动画的情况用。 */
   visualLabel: '一把用细线悬着的剑，剑尖朝下。',
 }

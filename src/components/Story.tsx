@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { siteConfig } from '../config/site.ts'
-import { hero, story } from '../content/copy.ts'
+import { community, hero, story } from '../content/copy.ts'
 import { useMediaQuery } from '../hooks/useMediaQuery.ts'
+import { CommunityLink } from './CommunityLink.tsx'
 import { PageLink } from './PageLink.tsx'
 import { latinLang, phrases } from '../lib/typography.ts'
 import type { StoryLayout, SwordScene } from '../three/SwordScene.ts'
@@ -241,9 +242,7 @@ export function Story() {
                 {hero.primary.label}
                 <IconArrowRight />
               </PageLink>
-              <PageLink className="btn btn--secondary" to={hero.secondary.page}>
-                {hero.secondary.label}
-              </PageLink>
+              <CommunityLink className="btn btn--secondary">{community.enter}</CommunityLink>
             </div>
           </div>
         </div>
